@@ -1,0 +1,10 @@
+# Progress Tracking — SmartAP India Foundation (Plan 1)
+
+- [x] Task 1 — commit e117c75 (chore: scaffold FastAPI project with Docker dev environment and health endpoint)
+- [x] Task 2 — commit 8b46de1 (feat: add pydantic-settings configuration module)
+- [x] Task 3 — commit d8ce315 (feat: async database engine, session factory, tenant setter, and Alembic setup)
+- [x] Task 4 — commit 7a672c4 (feat: multi-tenant models with Postgres RLS tenant isolation)
+- [x] Task 5 — commit 827a297 (feat: JWT auth, tenant bootstrap, login, and current-user dependency)
+- [x] Task 6 — commit c9454df (feat: vendor model and tenant-scoped CRUD API)
+- [x] Task 7 — commit ba6e196 (feat: immutable audit log with DB trigger and admin read API)
+- [x] Task 8 — commit 64f32c1 (docs: dev crew onboarding README)

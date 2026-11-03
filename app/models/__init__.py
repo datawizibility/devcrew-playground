@@ -1,6 +1,7 @@
+from app.models.audit import AuditEvent
 from app.models.base import Base, TenantMixin
 from app.models.tenant import Tenant
 from app.models.user import User
 from app.models.vendor import Vendor
 
-__all__ = ["Base", "TenantMixin", "Tenant", "User", "Vendor"]
+__all__ = ["Base", "TenantMixin", "Tenant", "User", "Vendor", "AuditEvent"]

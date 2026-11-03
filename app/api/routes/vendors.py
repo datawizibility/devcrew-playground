@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import AuthContext, get_current_user, get_tenant_db
 from app.models import Vendor
+from app.services.audit import record_audit
 
 router = APIRouter(prefix="/vendors", tags=["vendors"])
 
@@ -49,6 +50,15 @@ async def create_vendor(
     vendor = Vendor(tenant_id=auth.tenant_id, **payload.model_dump())
     session.add(vendor)
     await session.flush()
+    await record_audit(
+        session,
+        tenant_id=auth.tenant_id,
+        actor_user_id=auth.user_id,
+        action="vendor.created",
+        entity_type="vendor",
+        entity_id=vendor.id,
+        payload={"legal_name": vendor.legal_name},
+    )
     return vendor
 
 
@@ -88,4 +98,13 @@ async def update_vendor(
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(vendor, field, value)
     await session.flush()
+    await record_audit(
+        session,
+        tenant_id=auth.tenant_id,
+        actor_user_id=auth.user_id,
+        action="vendor.updated",
+        entity_type="vendor",
+        entity_id=vendor.id,
+        payload=payload.model_dump(exclude_unset=True),
+    )
     return vendor

@@ -9,3 +9,8 @@
   - **RLS Policy Cast Safety**: Using `(tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)` safely handles situations where the session variable is unset or empty without throwing `invalid input syntax for type uuid: ""`.
   - **AsyncIO Connection Pools across Test Functions**: When pytest-asyncio runs async tests with session scope, configuring `NullPool` on the test database engine avoids `RuntimeError: Event loop is closed` / `AttributeError: 'NoneType' object has no attribute 'send'` caused by cached pooled connections from closed function-scoped event loops.
   - **RFC 2606 Special-Use Domains**: `email-validator` 2.x restricts `.test` domains unless `SPECIAL_USE_DOMAIN_NAMES` is unblocked.
+
+## Invoice Intake & E-Invoicing Discoveries (Plan 2)
+- **Deterministic E-Invoice Priority**: IRP-signed e-invoice JSONs carry all statutory fields (IRN, Ack number, line-item HSN codes, tax splits) cryptographically signed. Deterministic parsing avoids OCR/LLM costs, achieves 100% precision, and immediately advances status to `"extracted"`.
+- **Binary Content Hashing**: Computing SHA-256 digests on raw upload bytes before saving or running parsing allows instant duplicate blocking without invoking storage write I/O or DB transactions.
+- **Pydantic Package Layout**: In Python packages, having both `app/schemas.py` and `app/schemas/` directory confuses the Python module loader. Organizing `app/schemas/` as a proper package with `app/schemas/__init__.py` cleanly supports modular schemas.

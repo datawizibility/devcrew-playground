@@ -14,31 +14,28 @@ Unlike global tools (Stampli, Tipalti) that lack Indian statutory compliance, an
 - **Database**: PostgreSQL 16 with Row-Level Security (RLS) enforcing tenant isolation at the DB layer
 - **Async Workers**: Redis 7 + ARQ
 - **ORM / Migrations**: SQLAlchemy 2.0 (asyncpg) + Alembic
-- **Document Store**: S3-compatible object storage (AWS S3 / MinIO)
+- **Document Store**: S3-compatible object storage (AWS S3 / MinIO / Local filesystem adapter)
 - **AI Extraction**: Multi-model LLM adapter (Gemini primary, fallback to GPT-4o / Claude) with learned vendor template caching
+- **Deterministic E-Invoice Engine**: Zero-OCR parser for NIC/IRP-signed JSON schema
 - **Frontend**: Next.js + TypeScript (invoice-centric split-pane workspace)
 
 ---
 
-## 3. Core Processing Pipeline
-1. **Intake**: Multi-channel (email inboxes, drag-and-drop, REST API, SFTP). Supports PDF, scanned images, and deterministic parsing of IRP-signed e-invoice JSONs.
-2. **Extraction**: Hybrid LLM + template cache extraction generating structured invoice header and line items with confidence scores.
-3. **India Compliance Gate**: Non-negotiable statutory validation:
-   - Live GSTIN validation via GSTN
-   - IRN + QR code cryptographic validation against IRP
-   - PAN & MCA checks
-   - TDS rate tables (supporting ITA 2025 renumbering / Section 393)
-   - MSME 43B(h) payment window tracking (15/45-day countdowns)
-   - Multi-GSTIN supply routing
-4. **Matching Engine**: Line-level 2-way (Invoice↔PO) and 3-way (Invoice↔PO↔GRN) matching with vendor-specific tolerance thresholds.
-5. **Approval Routing**: Multi-step rule-based routing with email approval support and immutable audit tracking.
-6. **ERP Integration**: Connector SDK featuring a generic CSV/REST bridge and native SAP Business One Service Layer connector.
-7. **Nightly Automation**: GSTR-2B ITC reconciliation, MSME breach warnings, and TDS threshold alerts.
+## 3. Implemented Modules (Phases 1 & 2)
 
----
+### A. Multi-Tenant Foundation & Security (Phase 1)
+- Tenant isolation enforced via PostgreSQL Row-Level Security (`FORCE ROW LEVEL SECURITY`) with session variable `app.tenant_id`.
+- Tenant-scoped role-based access control (admin, ap_team, approver, viewer).
+- Immutable audit log (`audit_events`) guarded by PostgreSQL triggers preventing any `UPDATE` or `DELETE`.
+- Vendor management with statutory fields: GSTIN, PAN, and MSME Udyam registration.
 
-## 4. Multi-Tenant Security & Isolation
-- Every tenant-owned table implements `tenant_id UUID NOT NULL` referencing `tenants`.
-- Postgres Row-Level Security (`FORCE ROW LEVEL SECURITY`) bound to session variable `app.tenant_id`.
-- Application queries execute through an unprivileged DB role (`smartap_app`).
-- Comprehensive, append-only `audit_events` table protected against mutation/deletion via DB-level triggers.
+### B. Invoice Capture & Storage (Phase 2)
+- **Pluggable Storage Layer**: Local storage adapter and S3-compatible interface (`StorageBackend`).
+- **Duplicate Prevention**: SHA-256 binary content hashing at upload blocks duplicate files instantly with HTTP 409 Conflict; metadata checking guards against duplicate invoice numbers.
+- **Deterministic E-Invoice Processing**: Validates NIC/IRP standard JSONs and extracts line items, taxes (CGST, SGST, IGST), IRN, and QR code deterministically with 100% confidence, auto-associating or registering the vendor.
+- **Intake Endpoints**:
+  - `POST /invoices/upload`: Multipart upload for PDFs, images, and e-invoice JSONs.
+  - `POST /invoices/json`: Direct API ingestion for e-invoices.
+  - `GET /invoices`: Paginated and status-filtered listing scoped by RLS.
+  - `GET /invoices/{id}`: Detailed view including invoice lines and linked documents.
+  - `GET /invoices/{id}/document`: Direct file download from storage.

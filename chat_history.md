@@ -26,3 +26,15 @@
   7. Task 7 (`ba6e196`): Immutable audit log with PostgreSQL trigger and admin endpoints.
   8. Task 8 (`64f32c1`): Onboarding `README.md`, `PROGRESS.md`, and full-suite cold verification (11/11 tests passed).
 - Updated project documentation (`PROGRESS.md`, `learning.md`, `log_changes.md`, `chat_history.md`).
+
+### User
+> yes pls
+
+### Assistant
+- Formulated and executed **Plan 2: Invoice Capture & Storage**:
+  1. Plan 2 Task 1 (`433f757`): Pluggable storage abstraction (`StorageBackend`, `LocalStorageBackend`) and configuration.
+  2. Plan 2 Task 2 (`90a8318`): Deterministic IRP e-invoice JSON parser extracting statutory fields, taxes, IRN, and itemized lines.
+  3. Plan 2 Task 3 (`729d0f9`): `Invoice`, `InvoiceLine`, `Document` data models and Alembic migration `0004_invoices_documents.py` with Postgres RLS isolation.
+  4. Plan 2 Task 4 (`e57d4f5`): Duplicate detection service with SHA-256 binary hash matching and metadata collision detection.
+  5. Plan 2 Task 5 (`b9d7171`): Intake REST API (`POST /invoices/upload`, `POST /invoices/json`, `GET /invoices`, `GET /invoices/{id}`, `GET /invoices/{id}/document`) with duplicate blocking (409 Conflict) and audit tracking.
+  6. Plan 2 Task 6: Full verification of 20 unit and integration tests (100% pass) and synchronized project documentation.

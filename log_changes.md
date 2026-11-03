@@ -1,5 +1,13 @@
 # Log Changes
 
+## [2026-11-03] - Plan 2: Invoice Capture & Storage Completed
+- **Plan 2 Task 1 (`commit 433f757`)**: Implemented pluggable `StorageBackend` protocol and `LocalStorageBackend` supporting isolated uploads per tenant. Verified in `tests/test_storage.py`.
+- **Plan 2 Task 2 (`commit 90a8318`)**: Built deterministic Indian IRP e-invoice JSON parser (`app/services/e_invoice.py`) extracting header, tax breakdown, IRN, and itemized lines with 100% confidence. Verified in `tests/test_einvoice.py`.
+- **Plan 2 Task 3 (`commit 729d0f9`)**: Added `Invoice`, `InvoiceLine`, and `Document` models with Alembic migration `0004_invoices_documents.py` enforcing Postgres RLS. Verified in `tests/test_invoice_models.py`.
+- **Plan 2 Task 4 (`commit e57d4f5`)**: Created `app/services/duplicate.py` providing SHA-256 binary hash duplicate checks and active metadata checks. Verified in `tests/test_duplicate.py`.
+- **Plan 2 Task 5 (`commit b9d7171`)**: Built invoice intake API (`POST /invoices/upload`, `POST /invoices/json`, `GET /invoices`, `GET /invoices/{id}`, `GET /invoices/{id}/document`) with auto-vendor creation for e-invoices, audit recording, and duplicate blocking (409 Conflict). Verified in `tests/test_invoices.py`.
+- **Plan 2 Task 6**: Full test suite verification (20/20 tests passing) and documentation synchronization.
+
 ## [2026-11-03] - Plan 1: Foundation Implementation Completed
 - **Task 1 (`commit e117c75`)**: Scaffolded project layout, `pyproject.toml`, `docker-compose.yml`, `.env.example`, `.gitignore`, `app/main.py` with `/health` endpoint, and `tests/test_health.py`.
 - **Task 2 (`commit 8b46de1`)**: Implemented `app/config.py` using `pydantic-settings` with environment overrides and wrote unit tests in `tests/test_config.py`.

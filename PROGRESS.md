@@ -1,5 +1,6 @@
-# Progress Tracking — SmartAP India Foundation (Plan 1)
+# Progress Tracking — SmartAP India
 
+## Plan 1: Foundation
 - [x] Task 1 — commit e117c75 (chore: scaffold FastAPI project with Docker dev environment and health endpoint)
 - [x] Task 2 — commit 8b46de1 (feat: add pydantic-settings configuration module)
 - [x] Task 3 — commit d8ce315 (feat: async database engine, session factory, tenant setter, and Alembic setup)
@@ -8,3 +9,11 @@
 - [x] Task 6 — commit c9454df (feat: vendor model and tenant-scoped CRUD API)
 - [x] Task 7 — commit ba6e196 (feat: immutable audit log with DB trigger and admin read API)
 - [x] Task 8 — commit 64f32c1 (docs: dev crew onboarding README)
+
+## Plan 2: Invoice Capture & Storage
+- [x] Task 1 — commit 433f757 (feat: add pluggable storage service and configuration)
+- [x] Task 2 — commit 90a8318 (feat: deterministic IRP e-invoice JSON parser)
+- [x] Task 3 — commit 729d0f9 (feat: invoice, document, and invoice_line models with Postgres RLS)
+- [x] Task 4 — commit e57d4f5 (feat: duplicate detection service with content hash and metadata checking)
+- [x] Task 5 — commit b9d7171 (feat: invoice intake API with multi-channel upload and deterministic e-invoice processing)
+- [x] Task 6 — commit documentation update (docs: synchronize progress, walkthrough, and logs for Plan 2)

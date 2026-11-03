@@ -11,5 +11,13 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 720
     environment: str = "dev"
 
+    storage_backend: str = "local"
+    storage_local_dir: str = "storage"
+    s3_endpoint_url: str | None = None
+    s3_bucket: str = "smartap-documents"
+    s3_access_key: str | None = None
+    s3_secret_key: str | None = None
+    s3_region: str = "ap-south-1"
+
 
 settings = Settings()

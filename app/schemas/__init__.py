@@ -3,6 +3,8 @@ import uuid
 import email_validator
 from pydantic import BaseModel, EmailStr, Field
 
+from app.schemas.invoice import DocumentOut, InvoiceIntakeResponse, InvoiceLineOut, InvoiceOut
+
 email_validator.SPECIAL_USE_DOMAIN_NAMES = ()
 
 
@@ -27,3 +29,15 @@ class LoginRequest(BaseModel):
 class LoginResponse(BaseModel):
     access_token: str
     role: str
+
+
+__all__ = [
+    "BootstrapRequest",
+    "BootstrapResponse",
+    "LoginRequest",
+    "LoginResponse",
+    "DocumentOut",
+    "InvoiceLineOut",
+    "InvoiceOut",
+    "InvoiceIntakeResponse",
+]

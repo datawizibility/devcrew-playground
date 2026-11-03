@@ -25,7 +25,7 @@ async def get_db() -> AsyncIterator[AsyncSession]:
 async def set_tenant(session: AsyncSession, tenant_id: uuid.UUID) -> None:
     """Set app.tenant_id for Postgres RLS within the current transaction."""
     await session.execute(
-        text("SET LOCAL app.tenant_id = :tid"), {"tid": str(tenant_id)}
+        text("SELECT set_config('app.tenant_id', :tid, true)"), {"tid": str(tenant_id)}
     )
 
 

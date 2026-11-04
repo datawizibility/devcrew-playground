@@ -6,13 +6,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import AuthContext, get_current_user, get_tenant_db
+from app.api.deps import AuthContext, get_current_user, get_tenant_db, require_role
 from app.db import get_db, set_tenant
 from app.models import Invoice
 from app.models.workflow import (
     ApprovalPolicy,
     ApprovalRequest,
     ApprovalRule,
+    ApprovalStep,
 )
 from app.schemas.workflow import (
     ApprovalPolicyCreate,
@@ -41,7 +42,7 @@ router = APIRouter(tags=["approvals"])
 )
 async def create_approval_policy(
     payload: ApprovalPolicyCreate,
-    auth: Annotated[AuthContext, Depends(get_current_user)],
+    auth: Annotated[AuthContext, Depends(require_role("admin", "finance_lead", "ap_team"))],
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> ApprovalPolicyRead:
     policy = ApprovalPolicy(
@@ -116,7 +117,11 @@ async def submit_invoice(
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
-    return ApprovalRequestRead.model_validate(app_req)
+    res = ApprovalRequestRead.model_validate(app_req)
+    for s in res.steps:
+        if auth.role not in ("admin", "finance_lead", "ap_team") and auth.user_id != s.approver_user_id:
+            s.action_token = None
+    return res
 
 
 # -------------------------------------------------------------
@@ -139,12 +144,18 @@ async def decide_step_action(
             tenant_id=auth.tenant_id,
             action=payload.action,
             actor_user_id=auth.user_id,
+            actor_role=auth.role,
             decision_notes=payload.decision_notes,
         )
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
-    return ApprovalStepRead.model_validate(step)
+    res = ApprovalStepRead.model_validate(step)
+    if auth.role != "admin" and auth.user_id != step.approver_user_id:
+        res.action_token = None
+    return res
 
 
 # -------------------------------------------------------------
@@ -166,10 +177,23 @@ async def execute_token_action(
 
     tenant_id = uuid.UUID(token_data["tenant_id"])
     step_id = uuid.UUID(token_data["step_id"])
-    action = payload.action or token_data.get("action", "APPROVE")
+    token_action = token_data.get("action", "APPROVE")
+
+    # Cryptographic binding: payload cannot override signed action claim
+    if payload.action and payload.action.upper() != token_action.upper():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Action mismatch: Token is bound to {token_action}, cannot override with {payload.action}",
+        )
+    action = token_action
 
     # Set RLS Tenant Context from valid verified token
     await set_tenant(db, tenant_id)
+
+    # Verify step exists and matches token in DB
+    step_check = await db.get(ApprovalStep, step_id)
+    if not step_check or step_check.tenant_id != tenant_id or step_check.action_token != token:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid, expired or already-used token")
 
     try:
         step, request = await execute_step_action(
@@ -209,18 +233,27 @@ async def get_approval_status(
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> ApprovalRequestRead:
     req = (
-        await db.execute(
-            select(ApprovalRequest)
-            .where(
-                ApprovalRequest.tenant_id == auth.tenant_id,
-                ApprovalRequest.invoice_id == invoice_id,
+        (
+            await db.execute(
+                select(ApprovalRequest)
+                .where(
+                    ApprovalRequest.tenant_id == auth.tenant_id,
+                    ApprovalRequest.invoice_id == invoice_id,
+                )
+                .options(selectinload(ApprovalRequest.steps))
+                .order_by(ApprovalRequest.created_at.desc())
             )
-            .options(selectinload(ApprovalRequest.steps))
-            .order_by(ApprovalRequest.created_at.desc())
         )
-    ).scalar_one_or_none()
+        .scalars()
+        .first()
+    )
 
     if not req:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No approval request found for invoice")
 
-    return ApprovalRequestRead.model_validate(req)
+    res = ApprovalRequestRead.model_validate(req)
+    # Mask action_token unless actor is admin or the designated approver for that step
+    for s in res.steps:
+        if auth.role != "admin" and auth.user_id != s.approver_user_id:
+            s.action_token = None
+    return res

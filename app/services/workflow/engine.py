@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import Invoice
+from app.models import Invoice, User
 from app.models.workflow import (
     ApprovalPolicy,
     ApprovalRequest,
@@ -144,6 +144,7 @@ async def execute_step_action(
     tenant_id: uuid.UUID,
     action: str,  # "APPROVE" or "REJECT"
     actor_user_id: uuid.UUID | None = None,
+    actor_role: str | None = None,
     decision_notes: str | None = None,
 ) -> tuple[ApprovalStep, ApprovalRequest]:
     """
@@ -161,13 +162,37 @@ async def execute_step_action(
     if step.status != "PENDING":
         raise ValueError(f"Approval step {step_id} has already been decided ({step.status})")
 
-    request = await session.get(
-        ApprovalRequest,
-        step.request_id,
-        options=[selectinload(ApprovalRequest.steps)],
+    # Lock approval request row to prevent concurrent race conditions
+    req_stmt = (
+        select(ApprovalRequest)
+        .where(ApprovalRequest.id == step.request_id, ApprovalRequest.tenant_id == tenant_id)
+        .options(selectinload(ApprovalRequest.steps))
+        .with_for_update()
     )
+    request = (await session.execute(req_stmt)).scalar_one_or_none()
     if not request or request.tenant_id != tenant_id:
         raise ValueError("Associated approval request not found")
+
+    # Enforce sequential approval: step cannot be decided ahead of the current active step
+    if step.step_number != request.current_step_number:
+        raise ValueError(
+            f"Step {step.step_number} cannot be decided out of sequence. Current pending step is {request.current_step_number}."
+        )
+
+    # Enforce RBAC / user authorization
+    if actor_user_id is not None:
+        if actor_role is None:
+            user = await session.get(User, actor_user_id)
+            actor_role = user.role if user else None
+
+        is_admin = actor_role == "admin"
+        matches_user = step.approver_user_id is not None and step.approver_user_id == actor_user_id
+        matches_role = actor_role is not None and actor_role == step.approver_role
+        if not (is_admin or matches_user or matches_role):
+            raise PermissionError(
+                f"User with role '{actor_role}' is not authorized to decide step {step.step_number} "
+                f"(requires role '{step.approver_role}' or designated approver user)."
+            )
 
     invoice = await session.get(Invoice, request.invoice_id)
     if not invoice or invoice.tenant_id != tenant_id:

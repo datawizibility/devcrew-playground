@@ -56,7 +56,7 @@ class ApprovalStepRead(BaseModel):
     decision_by_user_id: uuid.UUID | None
     decision_notes: str | None
     decided_at: datetime.datetime | None
-    action_token: str
+    action_token: str | None = None
     created_at: datetime.datetime
 
 

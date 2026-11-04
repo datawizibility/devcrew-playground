@@ -42,3 +42,15 @@ async def get_tenant_db(
     """Session with RLS tenant context set for the authenticated tenant."""
     await set_tenant(session, auth.tenant_id)
     return session
+
+
+def require_role(*roles: str):
+    async def _role_checker(auth: AuthContext = Depends(get_current_user)) -> AuthContext:
+        if auth.role not in roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Role '{auth.role}' is not authorized for this operation. Required: {', '.join(roles)}",
+            )
+        return auth
+
+    return _role_checker

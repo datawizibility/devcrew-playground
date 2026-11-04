@@ -2,7 +2,7 @@ import datetime
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -30,6 +30,7 @@ class ApprovalPolicy(TenantMixin):
 
 class ApprovalRule(TenantMixin):
     __tablename__ = "approval_rules"
+    __table_args__ = (UniqueConstraint("policy_id", "step_number", name="uq_approval_rules_policy_step"),)
 
     policy_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("approval_policies.id", ondelete="CASCADE"), nullable=False, index=True

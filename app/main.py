@@ -1,6 +1,8 @@
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
 from sqlalchemy import text
 
 from app.api.routes import (
@@ -54,3 +56,13 @@ app.include_router(audit.router)
 @app.get("/health")
 async def health() -> dict:
     return {"status": "ok"}
+
+
+@app.get("/", response_class=HTMLResponse)
+@app.get("/app", response_class=HTMLResponse)
+def serve_portal() -> HTMLResponse:
+    portal_path = os.path.join(os.path.dirname(__file__), "static", "portal.html")
+    if os.path.exists(portal_path):
+        with open(portal_path, "r", encoding="utf-8") as f:
+            return HTMLResponse(content=f.read())
+    return HTMLResponse("<h1>SmartAP India Backend Active</h1><p>Visit <a href='/docs'>/docs</a></p>")

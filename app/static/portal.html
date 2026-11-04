@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartAP India — Enterprise Accounts Payable Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    code, pre { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- TOP NAVIGATION HEADER -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/20 text-white font-extrabold text-xl">
+          ₹
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-lg tracking-tight text-white">SmartAP <span class="text-blue-400">India</span></span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20">Enterprise</span>
+          </div>
+          <p class="text-xs text-slate-400">Acme Industries India Pvt Ltd &bull; GSTIN: 27AAACA9999A1Z1</p>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="flex items-center gap-3">
+        <button onclick="runQuickDemo()" id="btn-demo" class="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-md shadow-blue-600/30 transition-all hover:scale-102">
+          <span>⚡ Run Interactive E2E Demo</span>
+        </button>
+        <a href="/docs" target="_blank" class="px-3 py-1.5 rounded-lg border border-slate-700 hover:border-slate-600 bg-slate-800 hover:bg-slate-750 text-xs font-medium text-slate-300 transition-colors">
+          Swagger API Docs ↗
+        </a>
+        <div class="flex items-center gap-2 pl-3 border-l border-slate-800">
+          <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-blue-400">
+            AS
+          </div>
+          <div class="hidden sm:block text-left">
+            <div class="text-xs font-semibold text-slate-200">Amit Sharma</div>
+            <div class="text-[10px] text-slate-400">AP Controller (Admin)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <div class="border-b border-slate-800 bg-slate-900/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-8 text-xs font-medium">
+      <button onclick="switchTab('workspace')" id="tab-workspace" class="py-3.5 border-b-2 border-blue-500 text-blue-400 flex items-center gap-2 font-semibold">
+        <span>📥 Invoice Workspace</span>
+        <span class="px-1.5 py-0.2 bg-blue-500/20 text-blue-300 rounded-full text-[10px]" id="count-pending">3</span>
+      </button>
+      <button onclick="switchTab('analytics')" id="tab-analytics" class="py-3.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2">
+        <span>📊 Aging & MSME Dashboard</span>
+      </button>
+      <button onclick="switchTab('reconciliation')" id="tab-reconciliation" class="py-3.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2">
+        <span>📑 GSTR-2B ITC Defense</span>
+      </button>
+      <button onclick="switchTab('erp')" id="tab-erp" class="py-3.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2">
+        <span>🔄 Tally & SAP ERP Bridge</span>
+      </button>
+      <button onclick="switchTab('audit')" id="tab-audit" class="py-3.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2">
+        <span>🛡️ Immutable Audit Trail</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION CONTENT AREA -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+
+    <!-- DEMO NOTIFICATION BANNER (Triggered by demo button) -->
+    <div id="demo-banner" class="hidden p-4 rounded-xl border border-blue-500/30 bg-blue-950/40 text-blue-200 text-xs flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="w-3 h-3 rounded-full bg-blue-400 animate-ping"></span>
+        <span id="demo-step-text">Simulating End-to-End Invoice Lifecycle...</span>
+      </div>
+      <div class="w-48 bg-slate-800 rounded-full h-2 overflow-hidden">
+        <div id="demo-progress-bar" class="bg-blue-500 h-2 transition-all duration-500" style="width: 15%"></div>
+      </div>
+    </div>
+
+    <!-- VIEW 1: INVOICE WORKSPACE (SPLIT PANE) -->
+    <div id="view-workspace" class="space-y-6">
+
+      <!-- Status KPI Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div class="p-3.5 rounded-xl border border-slate-800 bg-slate-900/60">
+          <p class="text-[11px] font-medium text-slate-400">Total Outstanding AP</p>
+          <p class="text-lg font-bold text-white mt-1">₹ 6,19,500.00</p>
+          <span class="text-[10px] text-emerald-400">3 Invoices in Queue</span>
+        </div>
+        <div class="p-3.5 rounded-xl border border-slate-800 bg-slate-900/60">
+          <p class="text-[11px] font-medium text-slate-400">MSME 43B(h) Countdown</p>
+          <p class="text-lg font-bold text-amber-400 mt-1">1 At Warning (5d)</p>
+          <span class="text-[10px] text-slate-400">Statutory 15-day limit</span>
+        </div>
+        <div class="p-3.5 rounded-xl border border-slate-800 bg-slate-900/60">
+          <p class="text-[11px] font-medium text-slate-400">Input Tax Credit (ITC)</p>
+          <p class="text-lg font-bold text-emerald-400 mt-1">₹ 94,500.00</p>
+          <span class="text-[10px] text-emerald-500">100% GSTR-2B Verified</span>
+        </div>
+        <div class="p-3.5 rounded-xl border border-slate-800 bg-slate-900/60">
+          <p class="text-[11px] font-medium text-slate-400">TDS Withheld</p>
+          <p class="text-lg font-bold text-purple-400 mt-1">₹ 11,000.00</p>
+          <span class="text-[10px] text-slate-400">Sec 194C / 194J</span>
+        </div>
+        <div class="p-3.5 rounded-xl border border-slate-800 bg-slate-900/60">
+          <p class="text-[11px] font-medium text-slate-400">Touchless Capture Rate</p>
+          <p class="text-lg font-bold text-blue-400 mt-1">67 %</p>
+          <span class="text-[10px] text-slate-400">Zero-OCR IRP E-invoices</span>
+        </div>
+      </div>
+
+      <!-- Split-Pane Workspace Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- LEFT PANE: Invoice Queue (5 cols) -->
+        <div class="lg:col-span-5 space-y-3">
+          <div class="flex items-center justify-between pb-2">
+            <h2 class="text-sm font-semibold text-slate-200">Active Invoices</h2>
+            <span class="text-[11px] text-slate-400">Click invoice to inspect</span>
+          </div>
+
+          <div class="space-y-2.5" id="invoice-list">
+            <!-- Invoice Card 1 (Active) -->
+            <div onclick="selectInvoice(0)" id="inv-card-0" class="p-3.5 rounded-xl border border-blue-500/50 bg-slate-900/90 hover:border-blue-400 cursor-pointer transition-all shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-xs text-white">INV-2026-901</span>
+                <span id="badge-inv-0" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  Compliance Passed
+                </span>
+              </div>
+              <div class="mt-2 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-medium text-slate-300">Bharat Precision Tools Ltd</div>
+                  <div class="text-[10px] text-slate-400">MSME Micro &bull; GSTIN: 27AAPCS1234A1Z5</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs font-bold text-white">₹ 2,95,000.00</div>
+                  <div class="text-[10px] text-amber-400 font-medium">Due in 5 days (MSME)</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Invoice Card 2 -->
+            <div onclick="selectInvoice(1)" id="inv-card-1" class="p-3.5 rounded-xl border border-slate-800 bg-slate-900/40 hover:border-slate-700 cursor-pointer transition-all">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-xs text-slate-300">INV-IRP-4042</span>
+                <span id="badge-inv-1" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                  Extracted (E-Invoice)
+                </span>
+              </div>
+              <div class="mt-2 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-medium text-slate-300">Super Steel Industries</div>
+                  <div class="text-[10px] text-slate-400">Regular &bull; IRN: a1b2c3d4...</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs font-bold text-white">₹ 2,36,000.00</div>
+                  <div class="text-[10px] text-slate-400">Due in 25 days</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Invoice Card 3 -->
+            <div onclick="selectInvoice(2)" id="inv-card-2" class="p-3.5 rounded-xl border border-slate-800 bg-slate-900/40 hover:border-slate-700 cursor-pointer transition-all">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-xs text-slate-300">INV-TECH-882</span>
+                <span id="badge-inv-2" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                  Needs Review (Low Conf)
+                </span>
+              </div>
+              <div class="mt-2 flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-medium text-slate-300">Apex Software Services</div>
+                  <div class="text-[10px] text-slate-400">Sec 194J Professional Fees</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs font-bold text-white">₹ 88,500.00</div>
+                  <div class="text-[10px] text-slate-400">Due in 30 days</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upload Dropzone -->
+          <div class="p-4 rounded-xl border border-dashed border-slate-700 hover:border-blue-500 bg-slate-900/20 text-center cursor-pointer transition-colors">
+            <div class="text-blue-400 text-base mb-1">📄 Upload New Supplier Bill</div>
+            <p class="text-[11px] text-slate-400">PDF, PNG, JPG or NIC e-Invoice JSON (Max 25MB)</p>
+          </div>
+        </div>
+
+        <!-- RIGHT PANE: Detailed Invoice Inspector & Controller (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="p-5 rounded-2xl border border-slate-800 bg-slate-900/80 shadow-md space-y-5">
+            
+            <!-- Inspector Header -->
+            <div class="flex items-start justify-between pb-4 border-b border-slate-800">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-base font-bold text-white" id="ins-inv-num">INV-2026-901</h3>
+                  <span id="ins-status-badge" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    Compliance Passed
+                  </span>
+                </div>
+                <p class="text-xs text-slate-400 mt-0.5" id="ins-vendor-name">Bharat Precision Tools Ltd &bull; Supplier GSTIN: 27AAPCS1234A1Z5</p>
+              </div>
+              <div class="text-right">
+                <span class="text-xs text-slate-400">Total Invoiced Amount</span>
+                <div class="text-xl font-extrabold text-white" id="ins-total-amount">₹ 2,95,000.00</div>
+              </div>
+            </div>
+
+            <!-- Indian Statutory Compliance Check Breakdown -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-300">
+                <span>Native India Statutory Compliance Gate</span>
+                <span class="text-[11px] text-emerald-400">5/5 Verified</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <!-- Check 1: GSTN -->
+                <div class="p-2.5 rounded-lg border border-slate-800 bg-slate-950/60 flex items-start gap-2.5">
+                  <span class="text-emerald-400 font-bold">✓</span>
+                  <div>
+                    <div class="font-medium text-slate-200">GSTN Status & Checksum</div>
+                    <div class="text-[10px] text-slate-400">ACTIVE Regular Taxpayer &bull; Luhn-36 OK</div>
+                  </div>
+                </div>
+
+                <!-- Check 2: Place of Supply -->
+                <div class="p-2.5 rounded-lg border border-slate-800 bg-slate-950/60 flex items-start gap-2.5">
+                  <span class="text-emerald-400 font-bold">✓</span>
+                  <div>
+                    <div class="font-medium text-slate-200">Place of Supply (POS) Routing</div>
+                    <div class="text-[10px] text-slate-400">Intra-State: CGST (9%) + SGST (9%)</div>
+                  </div>
+                </div>
+
+                <!-- Check 3: MSME Section 43B(h) -->
+                <div class="p-2.5 rounded-lg border border-slate-800 bg-slate-950/60 flex items-start gap-2.5">
+                  <span class="text-amber-400 font-bold">⏱</span>
+                  <div>
+                    <div class="font-medium text-slate-200">MSME 43B(h) Countdown</div>
+                    <div class="text-[10px] text-amber-300 font-medium" id="ins-msme-text">10 days elapsed &bull; 5 days remaining</div>
+                  </div>
+                </div>
+
+                <!-- Check 4: Statutory TDS -->
+                <div class="p-2.5 rounded-lg border border-slate-800 bg-slate-950/60 flex items-start gap-2.5">
+                  <span class="text-purple-400 font-bold">₹</span>
+                  <div>
+                    <div class="font-medium text-slate-200">Statutory TDS (Sec 194C)</div>
+                    <div class="text-[10px] text-purple-300 font-medium">2% on ₹2,50,000 = ₹5,000 deduction</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3-Way Line Matching Status -->
+            <div class="p-3.5 rounded-xl border border-slate-800 bg-slate-950/40 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-200">3-Way Line Matching (Invoice ↔ PO ↔ GRN)</span>
+                <span class="text-emerald-400 font-semibold" id="ins-match-status">Matched (0% Variance)</span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>PO: #PO-2026-881 (50 units @ ₹5,000)</span>
+                <span>GRN: #GRN-441 (50 units Accepted)</span>
+                <span class="text-slate-200 font-medium">Billed: 50 units</span>
+              </div>
+            </div>
+
+            <!-- Double-Entry Accounting Voucher Preview -->
+            <div class="p-3.5 rounded-xl border border-slate-800 bg-slate-950/60 space-y-2 text-xs">
+              <div class="flex items-center justify-between font-semibold text-slate-300">
+                <span>Double-Entry AP Journal Voucher (Tally / SAP)</span>
+                <span class="text-emerald-400 font-mono text-[11px]">Σ Debits = Σ Credits</span>
+              </div>
+              <div class="space-y-1 font-mono text-[11px]">
+                <div class="flex justify-between text-slate-300">
+                  <span>Dr. Precision Engineering Expense Ledger</span>
+                  <span class="font-semibold">₹ 2,50,000.00</span>
+                </div>
+                <div class="flex justify-between text-slate-300">
+                  <span>Dr. Input CGST Ledger (9%)</span>
+                  <span class="font-semibold">₹ 22,500.00</span>
+                </div>
+                <div class="flex justify-between text-slate-300">
+                  <span>Dr. Input SGST Ledger (9%)</span>
+                  <span class="font-semibold">₹ 22,500.00</span>
+                </div>
+                <div class="flex justify-between text-purple-400">
+                  <span>Cr. TDS Payable (Sec 194C)</span>
+                  <span class="font-semibold">₹ 5,000.00</span>
+                </div>
+                <div class="flex justify-between text-emerald-400">
+                  <span>Cr. Vendor Bharat Precision Tools (Net Payable)</span>
+                  <span class="font-semibold">₹ 2,90,000.00</span>
+                </div>
+                <div class="flex justify-between text-slate-500 pt-1 border-t border-slate-800">
+                  <span>Round Off Ledger Entry</span>
+                  <span>₹ 0.00</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Workflow Approval Chain & Actions -->
+            <div class="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-slate-400">Approval Step:</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-300 border border-blue-500/20" id="step-indicator">
+                  Step 1: AP Lead (Approved) &bull; Step 2: CFO (Pending)
+                </span>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="flex items-center gap-2">
+                <button onclick="approveCurrentInvoice()" id="btn-approve" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition-colors">
+                  ✓ Sign-Off & Approve
+                </button>
+                <button onclick="postToErpCurrentInvoice()" id="btn-post" disabled class="px-3.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-500 text-xs font-semibold cursor-not-allowed transition-colors">
+                  Sync to Tally Prime
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- VIEW 2: AGING & MSME DASHBOARD -->
+    <div id="view-analytics" class="hidden space-y-6">
+      <div class="p-5 rounded-2xl border border-slate-800 bg-slate-900/60 space-y-4">
+        <h2 class="text-sm font-semibold text-slate-200">5-Tier Accounts Payable Aging (Statutory Breakdown)</h2>
+        <div class="space-y-3">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span>0 to 15 Days (Current Liabilities)</span>
+              <span class="font-mono font-bold text-white">₹ 2,95,000.00 (48%)</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+              <div class="bg-emerald-500 h-2.5" style="width: 48%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span>16 to 30 Days (Standard Cycle)</span>
+              <span class="font-mono font-bold text-white">₹ 2,36,000.00 (38%)</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+              <div class="bg-blue-500 h-2.5" style="width: 38%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span>31 to 45 Days (Approaching MSME Statutory Limit)</span>
+              <span class="font-mono font-bold text-amber-400">₹ 88,500.00 (14%)</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+              <div class="bg-amber-500 h-2.5" style="width: 14%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span>Over 45 Days (MSME Section 43B(h) Breached)</span>
+              <span class="font-mono font-bold text-rose-400">₹ 0.00 (0% Disallowance Risk)</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+              <div class="bg-rose-500 h-2.5" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: GSTR-2B ITC RECONCILIATION -->
+    <div id="view-reconciliation" class="hidden space-y-6">
+      <div class="p-5 rounded-2xl border border-slate-800 bg-slate-900/60 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-200">GSTR-2B Input Tax Credit (ITC) Auto-Reconciliation</h2>
+            <p class="text-xs text-slate-400">Statutory verification under Section 16(2)(aa) of CGST Act</p>
+          </div>
+          <span class="px-3 py-1 rounded-lg bg-slate-800 text-xs font-mono text-slate-300">Period: 11-2026</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+          <div class="p-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5">
+            <span class="text-emerald-400 font-semibold">EXACT MATCH (Safe ITC)</span>
+            <div class="text-lg font-bold text-white mt-1">₹ 94,500.00</div>
+            <span class="text-[10px] text-slate-400">2 Invoices Verified</span>
+          </div>
+          <div class="p-3 rounded-xl border border-amber-500/20 bg-amber-500/5">
+            <span class="text-amber-400 font-semibold">AMOUNT MISMATCH</span>
+            <div class="text-lg font-bold text-white mt-1">₹ 0.00</div>
+            <span class="text-[10px] text-slate-400">0 Invoices Flagged</span>
+          </div>
+          <div class="p-3 rounded-xl border border-rose-500/20 bg-rose-500/5">
+            <span class="text-rose-400 font-semibold">MISSING IN GSTR-2B</span>
+            <div class="text-lg font-bold text-white mt-1">₹ 0.00</div>
+            <span class="text-[10px] text-slate-400">Payment Auto-Withheld</span>
+          </div>
+          <div class="p-3 rounded-xl border border-blue-500/20 bg-blue-500/5">
+            <span class="text-blue-400 font-semibold">MISSING IN BOOKS</span>
+            <div class="text-lg font-bold text-white mt-1">₹ 0.00</div>
+            <span class="text-[10px] text-slate-400">Unrecorded Bills</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 4: ERP BRIDGE -->
+    <div id="view-erp" class="hidden space-y-6">
+      <div class="p-5 rounded-2xl border border-slate-800 bg-slate-900/60 space-y-4">
+        <h2 class="text-sm font-semibold text-slate-200">Tally Prime XML Accounting Voucher Export</h2>
+        <pre class="p-4 rounded-xl bg-slate-950 font-mono text-[11px] text-slate-300 overflow-x-auto border border-slate-800 leading-relaxed">&lt;ENVELOPE&gt;
+  &lt;HEADER&gt;&lt;TALLYREQUEST&gt;Import Data&lt;/TALLYREQUEST&gt;&lt;/HEADER&gt;
+  &lt;BODY&gt;
+    &lt;IMPORTDATA&gt;
+      &lt;REQUESTDATA&gt;
+        &lt;TALLYMESSAGE xmlns:UDF="TallyUDF"&gt;
+          &lt;VOUCHER VCHTYPE="Purchase" ACTION="Create"&gt;
+            &lt;DATE&gt;20261101&lt;/DATE&gt;
+            &lt;VOUCHERNUMBER&gt;INV-2026-901&lt;/VOUCHERNUMBER&gt;
+            &lt;PARTYLEDGERNAME&gt;Bharat Precision Tools Ltd&lt;/PARTYLEDGERNAME&gt;
+            &lt;ALLLEDGERENTRIES.LIST&gt;
+              &lt;LEDGERNAME&gt;Precision Engineering Expense&lt;/LEDGERNAME&gt;
+              &lt;ISDEEMEDPOSITIVE&gt;Yes&lt;/ISDEEMEDPOSITIVE&gt;
+              &lt;AMOUNT&gt;-250000.00&lt;/AMOUNT&gt;
+            &lt;/ALLLEDGERENTRIES.LIST&gt;
+            &lt;ALLLEDGERENTRIES.LIST&gt;
+              &lt;LEDGERNAME&gt;Input CGST&lt;/LEDGERNAME&gt;
+              &lt;ISDEEMEDPOSITIVE&gt;Yes&lt;/ISDEEMEDPOSITIVE&gt;
+              &lt;AMOUNT&gt;-22500.00&lt;/AMOUNT&gt;
+            &lt;/ALLLEDGERENTRIES.LIST&gt;
+            &lt;ALLLEDGERENTRIES.LIST&gt;
+              &lt;LEDGERNAME&gt;Input SGST&lt;/LEDGERNAME&gt;
+              &lt;ISDEEMEDPOSITIVE&gt;Yes&lt;/ISDEEMEDPOSITIVE&gt;
+              &lt;AMOUNT&gt;-22500.00&lt;/AMOUNT&gt;
+            &lt;/ALLLEDGERENTRIES.LIST&gt;
+            &lt;ALLLEDGERENTRIES.LIST&gt;
+              &lt;LEDGERNAME&gt;TDS Payable - Sec 194C&lt;/LEDGERNAME&gt;
+              &lt;ISDEEMEDPOSITIVE&gt;No&lt;/ISDEEMEDPOSITIVE&gt;
+              &lt;AMOUNT&gt;5000.00&lt;/AMOUNT&gt;
+            &lt;/ALLLEDGERENTRIES.LIST&gt;
+            &lt;ALLLEDGERENTRIES.LIST&gt;
+              &lt;LEDGERNAME&gt;Bharat Precision Tools Ltd&lt;/LEDGERNAME&gt;
+              &lt;ISDEEMEDPOSITIVE&gt;No&lt;/ISDEEMEDPOSITIVE&gt;
+              &lt;AMOUNT&gt;290000.00&lt;/AMOUNT&gt;
+            &lt;/ALLLEDGERENTRIES.LIST&gt;
+          &lt;/VOUCHER&gt;
+        &lt;/TALLYMESSAGE&gt;
+      &lt;/REQUESTDATA&gt;
+    &lt;/IMPORTDATA&gt;
+  &lt;/BODY&gt;
+&lt;/ENVELOPE&gt;</pre>
+      </div>
+    </div>
+
+    <!-- VIEW 5: IMMUTABLE AUDIT TRAIL -->
+    <div id="view-audit" class="hidden space-y-6">
+      <div class="p-5 rounded-2xl border border-slate-800 bg-slate-900/60 space-y-4">
+        <h2 class="text-sm font-semibold text-slate-200">PostgreSQL Immutable Audit Trail (`audit_events`)</h2>
+        <div class="space-y-2 text-xs font-mono">
+          <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex justify-between">
+            <span class="text-slate-400">2026-11-04 14:10:22 UTC &bull; invoice.compliance_checked</span>
+            <span class="text-emerald-400">GSTN: ACTIVE &bull; POS: INTRA &bull; TDS: 194C</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex justify-between">
+            <span class="text-slate-400">2026-11-04 14:10:24 UTC &bull; invoice.matched</span>
+            <span class="text-emerald-400">PO: PO-2026-881 &bull; 0% Price Variance &bull; GRN Accepted</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 flex justify-between">
+            <span class="text-slate-400">2026-11-04 14:10:25 UTC &bull; workflow.step_approved</span>
+            <span class="text-blue-400">Actor: amit.sharma@acme.test &bull; Role: ap_team</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    const invoices = [
+      {
+        num: "INV-2026-901",
+        vendor: "Bharat Precision Tools Ltd",
+        gstin: "27AAPCS1234A1Z5",
+        status: "compliance_passed",
+        statusLabel: "Compliance Passed",
+        statusClass: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20",
+        total: "₹ 2,95,000.00",
+        msme: "10 days elapsed • 5 days remaining",
+        match: "Matched (0% Variance)",
+        po: "PO-2026-881",
+        grn: "GRN-441",
+        step: "Step 1: AP Lead (Approved) • Step 2: CFO (Pending)"
+      },
+      {
+        num: "INV-IRP-4042",
+        vendor: "Super Steel Industries",
+        gstin: "27AAPCS9876F1Z2",
+        status: "extracted",
+        statusLabel: "Extracted (E-Invoice)",
+        statusClass: "bg-blue-500/10 text-blue-400 border border-blue-500/20",
+        total: "₹ 2,36,000.00",
+        msme: "Non-MSME Corporate Vendor",
+        match: "Ready for PO Matching",
+        po: "PO-2026-702",
+        grn: "GRN-391",
+        step: "Workflow not started"
+      },
+      {
+        num: "INV-TECH-882",
+        vendor: "Apex Software Services",
+        gstin: "29AABCS5555M1Z8",
+        status: "needs_review",
+        statusLabel: "Needs Review (Low Conf)",
+        statusClass: "bg-purple-500/10 text-purple-400 border border-purple-500/20",
+        total: "₹ 88,500.00",
+        msme: "Non-MSME Vendor",
+        match: "Non-PO Invoice (Direct GL Coding)",
+        po: "N/A",
+        grn: "N/A",
+        step: "Pending Review"
+      }
+    ];
+
+    let currentIdx = 0;
+
+    function selectInvoice(idx) {
+      currentIdx = idx;
+      const inv = invoices[idx];
+
+      // Highlight active card
+      for (let i = 0; i < invoices.length; i++) {
+        const card = document.getElementById(`inv-card-${i}`);
+        if (i === idx) {
+          card.classList.add('border-blue-500/50', 'bg-slate-900/90');
+          card.classList.remove('border-slate-800', 'bg-slate-900/40');
+        } else {
+          card.classList.remove('border-blue-500/50', 'bg-slate-900/90');
+          card.classList.add('border-slate-800', 'bg-slate-900/40');
+        }
+      }
+
+      // Update Inspector Panel
+      document.getElementById('ins-inv-num').textContent = inv.num;
+      document.getElementById('ins-vendor-name').textContent = `${inv.vendor} • Supplier GSTIN: ${inv.gstin}`;
+      document.getElementById('ins-total-amount').textContent = inv.total;
+      document.getElementById('ins-status-badge').className = `px-2 py-0.5 rounded text-[11px] font-semibold ${inv.statusClass}`;
+      document.getElementById('ins-status-badge').textContent = inv.statusLabel;
+      document.getElementById('ins-msme-text').textContent = inv.msme;
+      document.getElementById('ins-match-status').textContent = inv.match;
+      document.getElementById('step-indicator').textContent = inv.step;
+
+      const btnApprove = document.getElementById('btn-approve');
+      const btnPost = document.getElementById('btn-post');
+
+      if (inv.status === 'approved') {
+        btnApprove.disabled = true;
+        btnApprove.className = 'px-3.5 py-1.5 rounded-lg bg-slate-800 text-slate-500 text-xs font-semibold cursor-not-allowed';
+        btnApprove.textContent = '✓ Approved';
+        btnPost.disabled = false;
+        btnPost.className = 'px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer';
+      } else if (inv.status === 'posted') {
+        btnApprove.disabled = true;
+        btnApprove.className = 'px-3.5 py-1.5 rounded-lg bg-slate-800 text-slate-500 text-xs font-semibold cursor-not-allowed';
+        btnApprove.textContent = '✓ Approved';
+        btnPost.disabled = true;
+        btnPost.className = 'px-3.5 py-1.5 rounded-lg bg-emerald-600/30 text-emerald-400 text-xs font-semibold cursor-not-allowed';
+        btnPost.textContent = '✓ Synced in Tally';
+      } else {
+        btnApprove.disabled = false;
+        btnApprove.className = 'px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer';
+        btnApprove.textContent = '✓ Sign-Off & Approve';
+        btnPost.disabled = true;
+        btnPost.className = 'px-3.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-500 text-xs font-semibold cursor-not-allowed';
+      }
+    }
+
+    function approveCurrentInvoice() {
+      const inv = invoices[currentIdx];
+      inv.status = 'approved';
+      inv.statusLabel = 'Approved by CFO';
+      inv.statusClass = 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+      inv.step = 'Level 1: AP Lead (Approved) • Level 2: CFO (Approved)';
+      document.getElementById(`badge-inv-${currentIdx}`).className = `px-2 py-0.5 rounded text-[10px] font-semibold ${inv.statusClass}`;
+      document.getElementById(`badge-inv-${currentIdx}`).textContent = inv.statusLabel;
+      selectInvoice(currentIdx);
+    }
+
+    function postToErpCurrentInvoice() {
+      const inv = invoices[currentIdx];
+      inv.status = 'posted';
+      inv.statusLabel = 'Posted to ERP (Tally)';
+      inv.statusClass = 'bg-blue-500/10 text-blue-400 border border-blue-500/20';
+      document.getElementById(`badge-inv-${currentIdx}`).className = `px-2 py-0.5 rounded text-[10px] font-semibold ${inv.statusClass}`;
+      document.getElementById(`badge-inv-${currentIdx}`).textContent = inv.statusLabel;
+      selectInvoice(currentIdx);
+      alert(`Success! Journal Voucher for ${inv.num} successfully posted to Tally Prime under Remote Ref: TALLY-JV-2026-089`);
+    }
+
+    function switchTab(tabName) {
+      const tabs = ['workspace', 'analytics', 'reconciliation', 'erp', 'audit'];
+      tabs.forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const tabBtn = document.getElementById(`tab-${t}`);
+        if (t === tabName) {
+          view.classList.remove('hidden');
+          tabBtn.className = 'py-3.5 border-b-2 border-blue-500 text-blue-400 flex items-center gap-2 font-semibold';
+        } else {
+          view.classList.add('hidden');
+          tabBtn.className = 'py-3.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2';
+        }
+      });
+    }
+
+    async function runQuickDemo() {
+      switchTab('workspace');
+      selectInvoice(0);
+      const banner = document.getElementById('demo-banner');
+      const text = document.getElementById('demo-step-text');
+      const bar = document.getElementById('demo-progress-bar');
+      banner.classList.remove('hidden');
+
+      const steps = [
+        { progress: 20, msg: "Stage 1: Ingesting e-Invoice JSON & Computing SHA-256 binary hash..." },
+        { progress: 40, msg: "Stage 2: Deterministic Line Item Extraction & HSN Verification (100% confidence)..." },
+        { progress: 60, msg: "Stage 3: Running India Compliance Gate (GSTN live active check, POS intra-state CGST+SGST, MSME 43B(h) 15-day countdown, TDS Sec 194C calculation)..." },
+        { progress: 80, msg: "Stage 4: Executing 3-Way Line Matching against PO-2026-881 and GRN-441..." },
+        { progress: 95, msg: "Stage 5: Signing off Step 1 (AP Lead) & Step 2 (CFO 1-click token authorization)..." },
+        { progress: 100, msg: "Stage 6: Generating Balanced Double-Entry Journal Voucher and Syncing to Tally Prime!" }
+      ];
+
+      for (let i = 0; i < steps.length; i++) {
+        text.textContent = steps[i].msg;
+        bar.style.width = `${steps[i].progress}%`;
+        await new Promise(r => setTimeout(r, 1200));
+      }
+
+      approveCurrentInvoice();
+      postToErpCurrentInvoice();
+
+      setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

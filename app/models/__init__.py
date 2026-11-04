@@ -3,6 +3,14 @@ from app.models.base import Base, TenantMixin
 from app.models.compliance import ComplianceResult, TdsRateTable, ValidationRuleConfig
 from app.models.document import Document
 from app.models.invoice import Invoice, InvoiceLine
+from app.models.matching import (
+    GoodsReceipt,
+    GoodsReceiptLine,
+    MatchRecord,
+    MatchingToleranceConfig,
+    PurchaseOrder,
+    PurchaseOrderLine,
+)
 from app.models.template import VendorTemplate
 from app.models.tenant import Tenant
 from app.models.user import User
@@ -22,4 +30,10 @@ __all__ = [
     "ComplianceResult",
     "TdsRateTable",
     "ValidationRuleConfig",
+    "PurchaseOrder",
+    "PurchaseOrderLine",
+    "GoodsReceipt",
+    "GoodsReceiptLine",
+    "MatchRecord",
+    "MatchingToleranceConfig",
 ]

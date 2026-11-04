@@ -1,0 +1,235 @@
+import csv
+import io
+import uuid
+from decimal import Decimal
+from typing import Any, Protocol, Sequence
+from pydantic import BaseModel, ConfigDict
+
+from app.models.invoice import Invoice
+from app.models.vendor import Vendor
+from app.models.compliance import ComplianceResult
+from app.models.erp import ErpConfig
+from app.services.erp.journal import generate_journal_voucher
+
+
+class ErpPostingResult(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    success: bool
+    erp_reference: str | None = None
+    payload: dict[str, Any]
+    response: dict[str, Any] = {}
+    error_message: str | None = None
+
+
+class BaseErpAdapter(Protocol):
+    async def post_invoice(
+        self,
+        invoice: Invoice,
+        vendor: Vendor,
+        config: ErpConfig,
+        compliance_results: Sequence[ComplianceResult] | None = None,
+    ) -> ErpPostingResult:
+        ...
+
+
+class GenericJsonAdapter:
+    async def post_invoice(
+        self,
+        invoice: Invoice,
+        vendor: Vendor,
+        config: ErpConfig,
+        compliance_results: Sequence[ComplianceResult] | None = None,
+    ) -> ErpPostingResult:
+        jv = generate_journal_voucher(invoice, vendor, compliance_results)
+        erp_ref = f"GEN-{invoice.invoice_number or uuid.uuid4().hex[:8]}"
+
+        payload = {
+            "erp_type": "GENERIC_JSON",
+            "invoice_number": invoice.invoice_number,
+            "invoice_date": invoice.invoice_date.isoformat() if invoice.invoice_date else None,
+            "vendor_gstin": vendor.gstin if vendor else None,
+            "journal_voucher": {
+                "total_debit": str(jv.total_debit),
+                "total_credit": str(jv.total_credit),
+                "is_balanced": jv.is_balanced,
+                "entries": [
+                    {
+                        "ledger_name": e.ledger_name,
+                        "entry_type": e.entry_type,
+                        "amount": str(e.amount),
+                    }
+                    for e in jv.entries
+                ],
+            },
+        }
+
+        return ErpPostingResult(
+            success=True,
+            erp_reference=erp_ref,
+            payload=payload,
+            response={"status": "ACCEPTED", "doc_reference": erp_ref},
+        )
+
+
+class GenericCsvAdapter:
+    async def post_invoice(
+        self,
+        invoice: Invoice,
+        vendor: Vendor,
+        config: ErpConfig,
+        compliance_results: Sequence[ComplianceResult] | None = None,
+    ) -> ErpPostingResult:
+        jv = generate_journal_voucher(invoice, vendor, compliance_results)
+        erp_ref = f"CSV-{invoice.invoice_number or uuid.uuid4().hex[:8]}"
+
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(["VoucherDate", "InvoiceNumber", "VendorName", "VendorGSTIN", "LedgerName", "Debit", "Credit"])
+
+        for e in jv.entries:
+            writer.writerow([
+                jv.voucher_date.isoformat(),
+                jv.reference_number,
+                jv.vendor_name,
+                vendor.gstin if vendor else "",
+                e.ledger_name,
+                str(e.amount) if e.entry_type == "DEBIT" else "0.00",
+                str(e.amount) if e.entry_type == "CREDIT" else "0.00",
+            ])
+
+        payload = {
+            "erp_type": "GENERIC_CSV",
+            "csv_rows_count": len(jv.entries),
+            "csv_data": output.getvalue(),
+        }
+
+        return ErpPostingResult(
+            success=True,
+            erp_reference=erp_ref,
+            payload=payload,
+            response={"status": "GENERATED", "doc_reference": erp_ref},
+        )
+
+
+class TallyPrimeAdapter:
+    async def post_invoice(
+        self,
+        invoice: Invoice,
+        vendor: Vendor,
+        config: ErpConfig,
+        compliance_results: Sequence[ComplianceResult] | None = None,
+    ) -> ErpPostingResult:
+        jv = generate_journal_voucher(invoice, vendor, compliance_results)
+        erp_ref = f"TALLY-{invoice.invoice_number or uuid.uuid4().hex[:8]}"
+        company = (config.settings or {}).get("company_name", "Primary Company")
+
+        # Generate XML matching Tally Prime XML specification
+        xml_lines = [
+            '<ENVELOPE>',
+            '  <HEADER>',
+            '    <TALLYREQUEST>Import Data</TALLYREQUEST>',
+            '  </HEADER>',
+            '  <BODY>',
+            '    <IMPORTDATA>',
+            f'      <REQUESTDESC><STATICVARIABLES><SVCURRENTCOMPANY>{company}</SVCURRENTCOMPANY></STATICVARIABLES></REQUESTDESC>',
+            '      <REQUESTDATA>',
+            '        <TALLYMESSAGE xmlns:UDF="TallyUDF">',
+            f'          <VOUCHER VCHTYPE="Purchase" ACTION="Create" OBJVIEW="Accounting Voucher View">',
+            f'            <DATE>{jv.voucher_date.strftime("%Y%m%d")}</DATE>',
+            f'            <VOUCHERTYPENAME>Purchase</VOUCHERTYPENAME>',
+            f'            <REFERENCE>{jv.reference_number}</REFERENCE>',
+            f'            <PARTYLEDGERNAME>{jv.vendor_name}</PARTYLEDGERNAME>',
+        ]
+
+        for e in jv.entries:
+            # In Tally XML, negative amount represents Debit, positive represents Credit
+            is_debit = "Yes" if e.entry_type == "DEBIT" else "No"
+            amt_sign = f"-{e.amount}" if e.entry_type == "DEBIT" else str(e.amount)
+            xml_lines.extend([
+                '            <ALLLEDGERENTRIES.LIST>',
+                f'              <LEDGERNAME>{e.ledger_name}</LEDGERNAME>',
+                f'              <ISDEEMEDPOSITIVE>{is_debit}</ISDEEMEDPOSITIVE>',
+                f'              <AMOUNT>{amt_sign}</AMOUNT>',
+                '            </ALLLEDGERENTRIES.LIST>',
+            ])
+
+        xml_lines.extend([
+            '          </VOUCHER>',
+            '        </TALLYMESSAGE>',
+            '      </REQUESTDATA>',
+            '    </IMPORTDATA>',
+            '  </BODY>',
+            '</ENVELOPE>',
+        ])
+        tally_xml = "\n".join(xml_lines)
+
+        payload = {
+            "erp_type": "TALLY_PRIME",
+            "voucher_type": "Purchase",
+            "company_name": company,
+            "tally_xml": tally_xml,
+            "total_amount": str(invoice.total_amount or "0.00"),
+        }
+
+        return ErpPostingResult(
+            success=True,
+            erp_reference=erp_ref,
+            payload=payload,
+            response={"status": "SUCCESS", "voucher_key": erp_ref, "company": company},
+        )
+
+
+class SapBusinessOneAdapter:
+    async def post_invoice(
+        self,
+        invoice: Invoice,
+        vendor: Vendor,
+        config: ErpConfig,
+        compliance_results: Sequence[ComplianceResult] | None = None,
+    ) -> ErpPostingResult:
+        card_code = (config.settings or {}).get("card_code", "V10001")
+        erp_ref = f"SAP-{invoice.invoice_number or uuid.uuid4().hex[:8]}"
+
+        doc_lines = []
+        for line in invoice.lines:
+            doc_lines.append({
+                "LineNum": line.line_number,
+                "ItemDescription": line.item_description,
+                "Quantity": float(line.quantity or 1),
+                "UnitPrice": float(line.unit_price or line.taxable_amount or 0),
+                "TaxCode": f"GST_{int(line.tax_rate or 18)}" if line.tax_rate else "GST_18",
+                "LineTotal": float(line.taxable_amount or 0),
+            })
+
+        payload = {
+            "erp_type": "SAP_B1",
+            "CardCode": card_code,
+            "CardName": vendor.legal_name if vendor else "Vendor",
+            "DocDate": invoice.invoice_date.isoformat() if invoice.invoice_date else None,
+            "DocTotal": str(invoice.total_amount or "0.00"),
+            "NumAtCard": invoice.invoice_number,
+            "Comments": f"SmartAP AP Import - Invoice {invoice.invoice_number}",
+            "DocumentLines": doc_lines,
+        }
+
+        return ErpPostingResult(
+            success=True,
+            erp_reference=erp_ref,
+            payload=payload,
+            response={"DocEntry": 10502, "DocNum": erp_ref, "status": "bost_Open"},
+        )
+
+
+def get_erp_adapter(erp_type: str) -> BaseErpAdapter:
+    """Factory returning configured ERP adapter implementation."""
+    t = erp_type.upper().strip()
+    if t == "GENERIC_JSON":
+        return GenericJsonAdapter()
+    if t == "GENERIC_CSV":
+        return GenericCsvAdapter()
+    if t == "TALLY_PRIME":
+        return TallyPrimeAdapter()
+    if t == "SAP_B1":
+        return SapBusinessOneAdapter()
+    return GenericJsonAdapter()

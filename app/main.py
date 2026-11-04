@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.api.routes import audit, auth, compliance, extraction, invoices, matching, vendors
+from app.api.routes import approvals, audit, auth, compliance, extraction, invoices, matching, vendors
 
 app = FastAPI(title="SmartAP India API", version="0.1.0")
 app.include_router(auth.router)
@@ -9,6 +9,7 @@ app.include_router(invoices.router)
 app.include_router(extraction.router)
 app.include_router(compliance.router)
 app.include_router(matching.router)
+app.include_router(approvals.router)
 app.include_router(audit.router)
 
 

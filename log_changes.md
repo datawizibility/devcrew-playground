@@ -1,5 +1,9 @@
 # Log Changes
 
+## [2026-11-04] - Enterprise AP Operations Web Application Launched
+- **Web Portal UI (`commit 99309ba`)**: Built and mounted a full-fledged enterprise Accounts Payable web application at `GET /` and `GET /app` (`app/static/portal.html`). Provides an interactive split-pane invoice review workspace, live statutory compliance status cards, 5-tier AP aging visualizations, GSTR-2B ITC reconciliation views, Tally Prime XML export viewer, and an interactive 1-click end-to-end demo runner.
+
+
 ## [2026-11-04] - User & Operations Manual Authored
 - **USER_MANUAL.md (`commit d816043`)**: Authored comprehensive operations guide detailing system overview, user roles, 8-step AP lifecycle tutorial with Swagger UI / curl walkthroughs, Indian statutory compliance checks, 3-way matching, multi-tier approvals, ERP posting, GSTR-2B reconciliation, and troubleshooting.
 

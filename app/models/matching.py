@@ -3,7 +3,7 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Date, ForeignKey, Integer, Numeric, String
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, String, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,6 +21,9 @@ class PurchaseOrder(TenantMixin):
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="OPEN", index=True)
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="INR")
     total_amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
 
     vendor: Mapped["Vendor"] = relationship("Vendor")  # type: ignore
     lines: Mapped[list["PurchaseOrderLine"]] = relationship(
@@ -46,6 +49,9 @@ class PurchaseOrderLine(TenantMixin):
     taxable_amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
     tax_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
     total_amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
 
     po: Mapped["PurchaseOrder"] = relationship("PurchaseOrder", back_populates="lines")
 
@@ -62,6 +68,9 @@ class GoodsReceipt(TenantMixin):
     grn_number: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
     receipt_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="RECEIVED", index=True)
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
 
     po: Mapped["PurchaseOrder"] = relationship("PurchaseOrder", back_populates="goods_receipts")
     lines: Mapped[list["GoodsReceiptLine"]] = relationship(
@@ -84,6 +93,9 @@ class GoodsReceiptLine(TenantMixin):
     quantity_received: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
     quantity_accepted: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
     quantity_rejected: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False, default=Decimal("0.0000"))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
 
     grn: Mapped["GoodsReceipt"] = relationship("GoodsReceipt", back_populates="lines")
 
@@ -107,6 +119,9 @@ class MatchRecord(TenantMixin):
     tax_variance: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, default=Decimal("0.00"))
     total_variance: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, default=Decimal("0.00"))
     details: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
 
     invoice: Mapped["Invoice"] = relationship("Invoice")  # type: ignore
     po: Mapped["PurchaseOrder | None"] = relationship("PurchaseOrder")
@@ -122,3 +137,6 @@ class MatchingToleranceConfig(TenantMixin):
     price_tolerance_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, default=Decimal("2.00"))
     quantity_tolerance_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False, default=Decimal("0.00"))
     amount_tolerance_abs: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, default=Decimal("50.00"))
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )

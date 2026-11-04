@@ -1,4 +1,7 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+from sqlalchemy import text
 
 from app.api.routes import (
     analytics,
@@ -13,8 +16,28 @@ from app.api.routes import (
     reconciliation,
     vendors,
 )
+from app.config import settings
+from app.db import engine
 
-app = FastAPI(title="SmartAP India API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Production environment security assertions
+    if settings.environment == "production":
+        if settings.jwt_secret == "dev-secret-change-me-32-character-key!":
+            raise RuntimeError("CRITICAL: Default JWT secret cannot be used in production!")
+
+        async with engine.connect() as conn:
+            is_super = await conn.scalar(text("SELECT usesuper FROM pg_user WHERE usename = CURRENT_USER"))
+            if is_super:
+                raise RuntimeError(
+                    "CRITICAL: Application connected to PostgreSQL as superuser. "
+                    "Superusers bypass Row-Level Security (RLS). Connect using non-superuser role 'smartap_app'."
+                )
+    yield
+
+
+app = FastAPI(title="SmartAP India API", version="0.1.0", lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(vendors.router)
 app.include_router(invoices.router)

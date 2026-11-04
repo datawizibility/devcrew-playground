@@ -2,7 +2,17 @@ import datetime
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -18,6 +28,9 @@ class ApprovalPolicy(TenantMixin):
     max_amount: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     priority: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
 
     rules: Mapped[list["ApprovalRule"]] = relationship(
         "ApprovalRule",
@@ -41,6 +54,9 @@ class ApprovalRule(TenantMixin):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     name: Mapped[str] = mapped_column(String(100), nullable=False)
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
 
     policy: Mapped["ApprovalPolicy"] = relationship("ApprovalPolicy", back_populates="rules")
     approver_user: Mapped["User | None"] = relationship("User")  # type: ignore
@@ -57,6 +73,9 @@ class ApprovalRequest(TenantMixin):
     )
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="PENDING", index=True)
     current_step_number: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
 
     invoice: Mapped["Invoice"] = relationship("Invoice")  # type: ignore
     policy: Mapped["ApprovalPolicy"] = relationship("ApprovalPolicy")
@@ -87,6 +106,9 @@ class ApprovalStep(TenantMixin):
     decision_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     decided_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     action_token: Mapped[str] = mapped_column(String(500), nullable=False, unique=True, index=True)
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
 
     request: Mapped["ApprovalRequest"] = relationship("ApprovalRequest", back_populates="steps")
     approver_user: Mapped["User | None"] = relationship("User", foreign_keys=[approver_user_id])  # type: ignore

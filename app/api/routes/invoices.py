@@ -58,7 +58,13 @@ async def _process_intake(
 
     is_einv = is_irp_einvoice(content)
     if is_einv:
-        parsed = parse_irp_einvoice(content)
+        try:
+            parsed = parse_irp_einvoice(content)
+        except ValueError as e:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Malformed e-invoice payload: {e}",
+            )
         vendor_id = None
         if parsed.seller_gstin:
             stmt = select(Vendor).where(Vendor.gstin == parsed.seller_gstin).limit(1)
@@ -206,6 +212,7 @@ async def list_invoices(
 ) -> list[Invoice]:
     stmt = (
         select(Invoice)
+        .where(Invoice.tenant_id == auth.tenant_id)
         .options(selectinload(Invoice.documents), selectinload(Invoice.lines))
         .order_by(Invoice.created_at.desc())
         .limit(limit)
@@ -224,7 +231,7 @@ async def get_invoice(
 ) -> Invoice:
     stmt = (
         select(Invoice)
-        .where(Invoice.id == invoice_id)
+        .where(Invoice.id == invoice_id, Invoice.tenant_id == auth.tenant_id)
         .options(selectinload(Invoice.documents), selectinload(Invoice.lines))
     )
     result = await session.execute(stmt)

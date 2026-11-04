@@ -3,7 +3,7 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Boolean, Date, ForeignKey, Numeric, String, Text
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Numeric, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,6 +21,9 @@ class ComplianceResult(TenantMixin):
     severity: Mapped[str] = mapped_column(String(20), nullable=False, default="BLOCK")  # BLOCK, WARN, INFO
     message: Mapped[str] = mapped_column(Text, nullable=False)
     evidence: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
 
     invoice: Mapped["Invoice"] = relationship("Invoice", back_populates="compliance_results")  # type: ignore
 
@@ -36,6 +39,9 @@ class TdsRateTable(TenantMixin):
     threshold_amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, default=Decimal("0.00"))
     effective_from: Mapped[datetime.date] = mapped_column(Date, nullable=False)
     effective_to: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
 
 
 class ValidationRuleConfig(TenantMixin):
@@ -46,3 +52,6 @@ class ValidationRuleConfig(TenantMixin):
     is_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     severity: Mapped[str] = mapped_column(String(20), nullable=False, default="BLOCK")  # BLOCK, WARN
     parameters: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )

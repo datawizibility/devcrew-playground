@@ -19,5 +19,11 @@ class Settings(BaseSettings):
     s3_secret_key: str | None = None
     s3_region: str = "ap-south-1"
 
+    llm_provider: str = "mock"
+    llm_model: str = "gemini-2.0-flash"
+    gemini_api_key: str | None = None
+    openai_api_key: str | None = None
+    openai_base_url: str | None = None
+
 
 settings = Settings()

@@ -3,6 +3,12 @@ import uuid
 import email_validator
 from pydantic import BaseModel, EmailStr, Field
 
+from app.schemas.extraction import (
+    ExtractedHeader,
+    ExtractedLineItem,
+    ExtractionResult,
+    FieldConfidence,
+)
 from app.schemas.invoice import DocumentOut, InvoiceIntakeResponse, InvoiceLineOut, InvoiceOut
 
 email_validator.SPECIAL_USE_DOMAIN_NAMES = ()

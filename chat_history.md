@@ -87,3 +87,15 @@
   4. Plan 6 Task 3 (`608f5ce`): Implemented multi-step approval workflow engine (`app/services/workflow/engine.py`) handling policy matching, step generation, multi-tier execution, rejection termination, and immutable audit logging (`invoice.approved`, `invoice.rejected`, `workflow.step_completed`).
   5. Plan 6 Task 4 (`27bd08c`): Built approval REST APIs (`POST/GET /approval-policies`, `POST /invoices/{id}/submit-for-approval`, `POST /approval-steps/{id}/action`, `POST /approval-tokens/{token}/execute`, `GET /invoices/{id}/approval-status`).
   6. Plan 6 Task 5: Full verification across entire test suite (61/61 tests passing, 100% green) and synchronized project documentation.
+
+### User
+> yes pls
+
+### Assistant
+- Formulated and executed **Plan 7: ERP Integration Bridge**:
+  1. Authored implementation plan `docs/superpowers/plans/2026-11-04-plan7-erp.md`.
+  2. Plan 7 Task 1 (`7eb183b`): Added `ErpConfig` and `ErpPosting` models with Alembic migration `0009_erp_bridge.py` enforcing Postgres RLS.
+  3. Plan 7 Task 2 (`6800d76`): Implemented double-entry journal voucher generator (`generate_journal_voucher`) and pluggable ERP adapters (`GenericJsonAdapter`, `GenericCsvAdapter`, `TallyPrimeAdapter`, `SapBusinessOneAdapter`).
+  4. Plan 7 Task 3 (`254167a`): Developed `post_invoice_to_erp` coordinator (`app/services/erp/service.py`) enforcing approval status gating, journal execution, invoice status transition (`approved` $\to$ `posted`), and immutable audit logging (`invoice.posted_to_erp`).
+  5. Plan 7 Task 4 (`ce4c58f`): Built REST APIs (`POST/GET /erp/configs`, `GET /invoices/{id}/journal-preview`, `POST /invoices/{id}/post-to-erp`, `GET /invoices/{id}/erp-posting`).
+  6. Plan 7 Task 5: Full verification across entire test suite (70/70 tests passing, 100% green) and synchronized project documentation.

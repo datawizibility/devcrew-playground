@@ -116,3 +116,24 @@ Unlike global tools (Stampli, Tipalti) that lack Indian statutory compliance, an
   - On any rejection: Terminates workflow, records rejection reason, sets `invoice.status = "rejected"`.
   - `GET /invoices/{id}/approval-status`: Live status and step tracking.
   - Immutable audit logs recorded for every step transition and final decision.
+
+### G. ERP Integration Bridge (Phase 7)
+- **Double-Entry AP Journal Voucher Generation**:
+  - Automatically computes balanced accounting entries:
+    - **Debits**: Expense / Asset Ledger (`taxable_amount`), Input Tax Credits (`Input CGST`, `Input SGST`, `Input IGST`).
+    - **Credits**: `TDS Payable - Sec <section>` (Withholding tax deductions), Vendor Accounts Payable Ledger (`net_payable = total - tds`).
+  - Verifies zero-variance balance integrity ($\sum \text{Debits} = \sum \text{Credits}$).
+- **Pluggable Multi-ERP Adapters**:
+  - `GenericJsonAdapter`: Standard JSON schema for custom middleware / webhook integrations.
+  - `GenericCsvAdapter`: Multi-column accounting CSV export for manual batch uploads.
+  - `TallyPrimeAdapter`: Produces valid Tally XML `<TALLYMESSAGE>` purchase voucher structures with sign-inverted debit/credit amount tags.
+  - `SapBusinessOneAdapter`: Builds SAP B1 Service Layer REST payloads for `PurchaseInvoices` with itemized `DocumentLines` and tax codes.
+- **Posting Lifecycle & Gating**:
+  - Strictly enforces that only invoices in `status="approved"` can be posted.
+  - On successful posting: transitions `invoice.status = "posted"` and saves remote `erp_reference`.
+  - Records an immutable audit log (`invoice.posted_to_erp` or `invoice.erp_posting_failed`).
+- **REST Endpoints**:
+  - `POST /erp/configs` & `GET /erp/configs`: Manage tenant ERP connection settings.
+  - `GET /invoices/{id}/journal-preview`: Preview balanced double-entry vouchers prior to ERP sync.
+  - `POST /invoices/{id}/post-to-erp`: Trigger ERP sync and status transition.
+  - `GET /invoices/{id}/erp-posting`: Query historical posting attempt logs.

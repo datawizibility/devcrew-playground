@@ -1,5 +1,12 @@
 # Log Changes
 
+## [2026-11-04] - Plan 7: ERP Integration Bridge Completed
+- **Plan 7 Task 1 (`commit 7eb183b`)**: Implemented `ErpConfig` and `ErpPosting` models with Alembic migration `0009_erp_bridge.py` enforcing Postgres RLS. Verified in `tests/test_erp_models.py`.
+- **Plan 7 Task 2 (`commit 6800d76`)**: Added balanced double-entry accounting journal generator (`generate_journal_voucher`) and pluggable ERP adapters (`GenericJsonAdapter`, `GenericCsvAdapter`, `TallyPrimeAdapter`, `SapBusinessOneAdapter`). Verified in `tests/test_erp_adapters.py`.
+- **Plan 7 Task 3 (`commit 254167a`)**: Developed `post_invoice_to_erp` coordinator (`app/services/erp/service.py`) enforcing approval status gating, journal execution, invoice status transition (`approved` $\to$ `posted`), and immutable audit logging (`invoice.posted_to_erp`). Verified in `tests/test_erp_service.py`.
+- **Plan 7 Task 4 (`commit ce4c58f`)**: Built REST APIs (`POST/GET /erp/configs`, `GET /invoices/{id}/journal-preview`, `POST /invoices/{id}/post-to-erp`, `GET /invoices/{id}/erp-posting`). Verified in `tests/test_erp_api.py`.
+- **Plan 7 Task 5**: Full test suite verification (70/70 tests passing) and documentation synchronization.
+
 ## [2026-11-04] - Plan 6: Approval Workflows & Exception Resolution Completed
 - **Plan 6 Task 1 (`commit 6581215`)**: Implemented `ApprovalPolicy`, `ApprovalRule`, `ApprovalRequest`, and `ApprovalStep` models with Alembic migration `0008_approval_workflows.py` enforcing Postgres RLS. Verified in `tests/test_workflow_models.py`.
 - **Plan 6 Task 2 (`commit 13b130f`)**: Created cryptographic one-click action token generator and verifier (`app/services/workflow/tokens.py`) for email-based approvals. Verified in `tests/test_workflow_tokens.py`.

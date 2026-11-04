@@ -46,4 +46,11 @@
 - [x] Task 2 — commit 13b130f (feat(workflow): implement cryptographic one-click action token generator and verifier)
 - [x] Task 3 — commit 608f5ce (feat(workflow): implement multi-step approval workflow engine, policy matcher, and rejection handling)
 - [x] Task 4 — commit 27bd08c (feat(workflow): expose approval policies, step actions, and tokenized one-click approval REST APIs)
-- [x] Task 5 — documentation and full suite verification (61/61 tests passing)
+- [x] Task 5 — commit 0d28a9f (docs: complete Plan 6 Approval Workflows & Exception Resolution documentation, walkthrough, and progress tracking)
+
+## Plan 7: ERP Integration Bridge
+- [x] Task 1 — commit 7eb183b (feat(erp): add ErpConfig and ErpPosting models with RLS migration 0009)
+- [x] Task 2 — commit 6800d76 (feat(erp): add accounting journal generator and Generic, Tally Prime, and SAP B1 ERP adapters)
+- [x] Task 3 — commit 254167a (feat(erp): add posting coordinator with status gating, double-entry execution, and audit logging)
+- [x] Task 4 — commit ce4c58f (feat(erp): expose ERP configuration, journal voucher preview, and invoice posting REST APIs)
+- [x] Task 5 — documentation and full suite verification (70/70 tests passing)

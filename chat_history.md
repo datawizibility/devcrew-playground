@@ -143,4 +143,19 @@
   3. Validated full suite of 87 tests passing with 0 failures, 0 skips, and 0 warnings.
   4. Synchronized project documentation (`PROGRESS.md`, `walkthrough.md`, `learning.md`, `log_changes.md`, `chat_history.md`).
 
+### User
+> QC Report — SmartAP India (`D:\AAAA_MYPROJECT\AP_Payable`) [Critical C1–C12, Important 1–10, Minor]
+
+### Assistant
+- Systematically remediated all 12 Critical findings and key Important findings through 6 TDD phases:
+  - **Phase 1: Approval & Authorization (C1, C2, C3)**: Added `require_role` RBAC dependency, `ApprovalStepRead.action_token` redaction, cryptographic action claim binding, row locking (`with_for_update`), sequential step enforcement, and migration `0011_approval_rules_unique_step.py`. (`commit 360e008`)
+  - **Phase 2: Data Integrity & Ledger Guards (C4, C5)**: Scoped GSTR-2B reconciliation and deletion by `filing_period`, prevented ERP double-posting via partial unique index (`0012_reconciliation_period_and_erp_guards.py`), implemented "Round Off" ledger balancing ($\le ₹1.00$), and escaped XML entities for Tally Prime. (`commit 9cb9477`)
+  - **Phase 3: Statutory Routing & Tax Precision (C6, C7)**: Dynamically extracted recipient GSTIN across OCR/e-invoice payloads activating POS tax routing (intra-state CGST+SGST vs inter-state IGST), enforced TDS threshold exemptions (₹30,000 for 194C/194J), and added tenant `TdsRateTable` lookups. (`commit 800cbaf`)
+  - **Phase 4: Matching Precision & Layout Learning (C8, C9, Important 4 & 8)**: Eliminated arbitrary line fallbacks, tracked consumed PO/GRN lines to prevent cumulative over-billing, fixed price tolerance logic (`OR` with zero-price guard), ordered tolerance queries safely, and protected template training from override corruption. (`commit 18e94c7`)
+  - **Phase 5: Environment & Migration Discipline (C10, C11, C12)**: Connected application as non-superuser (`smartap_app`) with schema grants (`0013_security_grants.py`), added startup lifespan superuser & JWT assertions, added defense-in-depth tenant filtering, handled malformed e-invoices with HTTP 422, wired multimodal LLMs, and eliminated ORM/Alembic schema drift across 17 tables. (`commit dd16486`)
+  - **Phase 6: Operational & Security Hardening (Important 1, 2, 9)**: Enforced 25MB file upload limit (HTTP 413), MIME allowlist (HTTP 400), download security headers (`X-Content-Type-Options: nosniff`), state machine status regression guards on approved/posted invoices, and statutory 15-day unwritten agreement MSME default under Section 15 MSMED Act. (`commit d167c91`)
+- Verified full test suite: **106 passed in 29.83s, 0 failures, 0 skips, Ruff 100% clean across 149 files**.
+- Synchronized all tracking documentation (`PROGRESS.md`, `walkthrough.md`, `learning.md`, `log_changes.md`, `chat_history.md`).
+
+
 

@@ -1,5 +1,48 @@
 # Log Changes
 
+## [2026-11-04] - Independent Quality Control & Production Hardening Completed
+- **Phase 1: Approval & Authorization (C1, C2, C3) (`commit 360e008`)**:
+  - Enforced RBAC check (`approver_role == actor_role or actor_role == 'admin'`) in `workflow/engine.py` and added `require_role` dependency in `api/deps.py`.
+  - Added unique constraint on `approval_rules (policy_id, step_number)` in migration `0011_approval_rules_unique_step.py`.
+  - Added row-level locking (`with_for_update()`) on `ApprovalRequest` to eliminate approval race conditions.
+  - Enforced sequential step progression (`current_step_number`) preventing out-of-order execution.
+  - Redacted `action_token` from `ApprovalStepRead` for unauthorized users and cryptographically bound token actions, rejecting request payload overrides.
+  - Verified in `tests/test_workflow_security.py` (4 tests passing).
+- **Phase 2: Data Integrity & Ledger Guards (C4, C5) (`commit 9cb9477`)**:
+  - Scoped GSTR-2B reconciliation runs and purge queries strictly by `tenant_id` AND `filing_period` in migration `0012_reconciliation_period_and_erp_guards.py`.
+  - Added partial unique index on `erp_postings (tenant_id, invoice_id)` where `status = 'SUCCESS'` preventing duplicate ERP vouchers.
+  - Restricted ERP posting eligibility strictly to `invoice.status == 'approved'`.
+  - Implemented automatic double-entry "Round Off" ledger balancing ($\le ₹1.00$) in `app/services/erp/journal.py` and blocked unbalanced postings.
+  - Added XML entity escaping in `TallyPrimeAdapter` preventing XML injection from vendor names with ampersands.
+  - Verified in `tests/test_qc_recon_erp.py` (3 tests passing).
+- **Phase 3: Statutory Routing & Tax Precision (C6, C7) (`commit 800cbaf`)**:
+  - Implemented `resolve_recipient_gstin` dynamically parsing recipient GSTIN across OCR metadata, e-invoice JSON, and request headers, activating the POS tax routing check (intra-state CGST+SGST vs inter-state IGST).
+  - Enforced statutory TDS threshold exemptions (₹30,000 for 194C/194J), yielding ₹0.00 TDS on sub-threshold bills.
+  - Made TDS section routing dynamic with fallback to tenant-configured `TdsRateTable`.
+  - Verified in `tests/test_qc_compliance.py` (3 tests passing).
+- **Phase 4: Matching Precision & Layout Learning (C8, C9, Important 4 & 8) (`commit 18e94c7`)**:
+  - Eliminated arbitrary blind fallbacks (`po_lines[0]`, `[grn_lines[0]]`) in 3-way matching engine.
+  - Added line consumption tracking (`consumed_po_line_ids`, `consumed_grn_line_ids`) to eliminate cumulative over-billing.
+  - Fixed price tolerance logic from `AND` to `OR` and added zero-price guard against free PO items.
+  - Fixed tolerance resolution in `matching/runner.py` with prioritized vendor/tenant query ordering, eliminating `MultipleResultsFound`.
+  - Protected vendor template learning against bad overrides by decrementing confirmation counts on manual corrections.
+  - Verified in `tests/test_qc_matching_extraction.py` (3 tests passing).
+- **Phase 5: Environment & Migration Discipline (C10, C11, C12) (`commit dd16486`)**:
+  - Configured non-superuser application connection (`smartap_app`) with schema grants in migration `0013_security_grants.py` and `scripts/init_db.sql`.
+  - Added application startup lifespan assertions for non-superuser database connection and production JWT secret guards.
+  - Added Defense-in-Depth tenant filtering (`Invoice.tenant_id == auth.tenant_id`) across invoice listing and detail routes.
+  - Added HTTP 422 Unprocessable Content exception handling for malformed e-invoices.
+  - Implemented real multimodal HTTP API adapters for Gemini and OpenAI when API keys are configured.
+  - Synchronized ORM declarative models with database schema across 17 tables, eliminating Alembic column drop drift.
+  - Verified in `tests/test_qc_env_drift.py` (2 tests passing).
+- **Phase 6: Operational & Security Hardening (Important 1, 2, 9) (`commit d167c91`)**:
+  - Enforced 25MB file upload limit (HTTP 413) and MIME type / extension validation (HTTP 400).
+  - Added security headers (`X-Content-Type-Options: nosniff`) and safe `Content-Disposition` (attachment vs inline) for document downloads.
+  - Added state machine precondition guards blocking status regression on approved or posted invoices across compliance and matching runners.
+  - Set default MSME agreement status to `has_written_agreement=False` (15 days statutory limit under Section 15 MSMED Act 2006).
+  - Verified in `tests/test_qc_hardening.py` (4 tests passing).
+- **Full Test Suite Status**: **106 passing tests in 29.83s (100% green, 0 failures, 0 skips, Ruff 100% clean)**.
+
 ## [2026-11-04] - End-to-End Quality Control & Full System Audit Completed
 - **Full AP Lifecycle Journey Verification (`commit 7b547db`)**: Added `tests/test_e2e_journey.py` chaining the entire capture-to-post and compliance pipeline in a single continuous multi-step journey (Tenant Bootstrap $\to$ MSME Vendor Creation $\to$ PO/GRN Ingestion $\to$ E-Invoice Intake $\to$ Indian Compliance Gate $\to$ 3-Way Line Matching $\to$ Multi-Tier Signed Action Token Approval $\to$ Double-Entry Journal Voucher $\to$ Tally Prime ERP Posting $\to$ Financial Aging & Compliance Dashboards $\to$ GSTR-2B ITC Auto-Reconciliation $\to$ Immutable Audit Events).
 - **Codebase Standardization & Lint Rules (`commit ff280c8`)**: Standardized all 140 source and test files using Ruff (`ruff check --fix` and `ruff format`), added tailored ignore patterns for FastAPI parameter dependency injection and ORM relationship forward references.

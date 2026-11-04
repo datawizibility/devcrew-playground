@@ -73,5 +73,15 @@
 - [x] Codebase Formatting & Static Analysis — commit ff280c8 (140 files formatted, Ruff lint rules configured with 0 errors)
 - [x] Full Test Suite Status — 87 passed in 53.90s (100% green, 0 failures, 0 skips)
 
+## Independent QC Remediation & Production Hardening
+- [x] Phase 1: Approval & Authorization (C1, C2, C3) — commit 360e008 (`require_role` RBAC dependency, `action_token` schema redaction & cryptographic action binding, `with_for_update` row locking & sequential step enforcement, migration `0011_approval_rules_unique_step.py`)
+- [x] Phase 2: Data Integrity & Ledger Guards (C4, C5) — commit 9cb9477 (`filing_period` scoped GSTR-2B reconciliation & deletion, ERP double-posting blocking with partial unique index, double-entry Round Off ledger balancing $\le ₹1.00$, XML escaping for Tally Prime, migration `0012_reconciliation_period_and_erp_guards.py`)
+- [x] Phase 3: Statutory Routing & Tax Precision (C6, C7) — commit 800cbaf (Dynamic recipient GSTIN extraction across OCR/e-invoice for POS tax check, statutory TDS threshold exemption enforcement, dynamic tenant TDS rate lookup)
+- [x] Phase 4: Matching Precision & Layout Learning (C8, C9, Important 4 & 8) — commit 18e94c7 (PO/GRN line consumption tracking, elimination of blind fallbacks, price tolerance OR logic with zero-price guard, robust tolerance configuration ordering, safe template learning with override penalty)
+- [x] Phase 5: Environment & Migration Discipline (C10, C11, C12) — commit dd16486 (Non-superuser `smartap_app` role connection with migration `0013_security_grants.py`, startup lifespan superuser & default JWT assertions, Defense-in-Depth tenant filtering, HTTP 422 for malformed e-invoices, multimodal LLM client integration, elimination of ORM/Alembic schema drift across 17 tables)
+- [x] Phase 6: Operational & Security Hardening (Important 1, 2, 9) — commit d167c91 (25MB upload file size cap & MIME allowlist, download security headers `nosniff`, state machine precondition guards blocking reverse transitions on approved/posted invoices, statutory 15-day unwritten agreement MSME default)
+- [x] Total Suite Status — **106 passed in 29.83s, 0 failures, 0 skips, Ruff 100% clean across 149 files**.
+
+
 
 

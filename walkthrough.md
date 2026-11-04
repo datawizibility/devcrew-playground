@@ -186,4 +186,31 @@ Unlike global tools (Stampli, Tipalti) that lack Indian statutory compliance, an
   - `GET /reconciliation/summary`: Fetch ITC reconciliation summary, breakdown, and eligible vs at-risk tax amounts.
   - `POST /reconciliation/msme-escalate`: Trigger statutory MSME Section 43B(h) warning/breach escalation scan.
 
+---
+
+## 4. Production Hardening & Security Architecture (QC Remediation)
+
+### A. Approval RBAC, Concurrency & Token Protection
+- **Role-Based Execution**: `execute_step_action` validates `actor_role` matching the step's `approver_role` (or `admin`), blocking unauthorized viewers.
+- **Row-Level Concurrency Locks**: Workflow steps and request records are acquired using `with_for_update()` to prevent race conditions during concurrent approval/rejection submissions.
+- **Token Redaction & Cryptographic Action Binding**: `action_token` is redacted from API read models for unauthorized users. The token signs the permitted action directly into the JWT payload, strictly prohibiting payload overrides.
+- **Sequential Step Integrity**: Steps must be decided in strictly increasing `step_number` order; final invoice status flips to `approved` only when the highest tier step completes.
+
+### B. Accounting Integrity & ERP Double-Posting Guards
+- **Partial Unique Index & Status Gating**: A partial unique index on `erp_postings (tenant_id, invoice_id)` where `status = 'SUCCESS'` prevents duplicate vouchers. Posting requires `invoice.status == "approved"`.
+- **Automatic Round Off Balancing**: Itemized lines vs header drift up to ₹1.00 is automatically balanced into a dedicated "Round Off" ledger debit/credit entry. Variances exceeding ₹1.00 reject before posting.
+- **Tally XML Sanitization**: Special XML characters (`&`, `<`, `>`, `"`) in vendor names or descriptions are escaped to ensure valid Tally Prime XML import.
+
+### C. Statutory Precision & Compliance Activation
+- **Live POS Tax Routing**: Recipient GSTIN is dynamically extracted across OCR metadata (`header.buyer_gstin.value`), e-invoice JSON (`BuyerDtls.Gstin`), and direct headers, activating intra-state (CGST+SGST) vs inter-state (IGST) checks on 100% of invoices.
+- **TDS Threshold Exemption**: Statutory thresholds (e.g., ₹30,000 for 194C/194J) are enforced. Invoices below threshold incur ₹0.00 TDS withholding while logging an auditable pass. Tenant rate tables are dynamically queried.
+- **Statutory MSMED 15-Day Default**: Section 15 default is set to 15 days unless affirmative written agreement metadata exists, capping written terms at 45 days.
+
+### D. Multi-Tenant Database & Deployment Isolation
+- **Non-Superuser Runtime Role**: The application connects to PostgreSQL using the unprivileged `smartap_app` role (`NOSUPERUSER`), ensuring PostgreSQL strictly enforces `FORCE ROW LEVEL SECURITY`.
+- **Lifespan Startup Assertions**: Application boot verifies that the database connection is non-superuser (`is_superuser == 'off'`) and guards against committed default JWT secret keys in production environments.
+- **Defense-in-Depth Scoping**: All invoice queries explicitly filter by `where(Invoice.tenant_id == auth.tenant_id)` in addition to database-level RLS policies.
+- **Upload Hardening**: Enforces 25MB maximum upload size limit, validates allowed MIME/extension types, and attaches security headers (`X-Content-Type-Options: nosniff`, `Content-Disposition: attachment` for non-preview files).
+
+
 

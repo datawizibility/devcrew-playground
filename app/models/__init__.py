@@ -15,6 +15,12 @@ from app.models.template import VendorTemplate
 from app.models.tenant import Tenant
 from app.models.user import User
 from app.models.vendor import Vendor
+from app.models.workflow import (
+    ApprovalPolicy,
+    ApprovalRequest,
+    ApprovalRule,
+    ApprovalStep,
+)
 
 __all__ = [
     "Base",
@@ -36,4 +42,8 @@ __all__ = [
     "GoodsReceiptLine",
     "MatchRecord",
     "MatchingToleranceConfig",
+    "ApprovalPolicy",
+    "ApprovalRule",
+    "ApprovalRequest",
+    "ApprovalStep",
 ]

@@ -167,7 +167,10 @@ async def run_gstr2b_reconciliation(
                     match_status="EXACT_MATCH",
                     tax_difference=tax_diff,
                     itc_eligible=entry.itc_available,
-                    details={"message": "Clean match with GSTR-2B statement"},
+                    details={
+                        "message": "Clean match with GSTR-2B statement",
+                        "tax_amount": str(book_tax),
+                    },
                 )
             else:
                 rec = ReconciliationRecord(
@@ -181,6 +184,7 @@ async def run_gstr2b_reconciliation(
                         "message": f"Tax discrepancy between books (₹{book_tax}) and portal (₹{portal_tax})",
                         "book_tax": str(book_tax),
                         "portal_tax": str(portal_tax),
+                        "tax_amount": str(book_tax),
                     },
                 )
         else:
@@ -191,21 +195,28 @@ async def run_gstr2b_reconciliation(
                 match_status="MISSING_IN_GSTR2B",
                 tax_difference=inv.tax_amount or Decimal("0.00"),
                 itc_eligible=False,
-                details={"message": "Invoice not found in GSTR-2B. Supplier GSTR-1 unfiled or pending."},
+                details={
+                    "message": "Invoice not found in GSTR-2B. Supplier GSTR-1 unfiled or pending.",
+                    "tax_amount": str(inv.tax_amount or Decimal("0.00")),
+                },
             )
 
         reconciled_records.append(rec)
 
     # 5. Process remaining GSTR-2B entries not present in books
     for _key, entry in gstr_map.items():
+        entry_tax = entry.cgst_amount + entry.sgst_amount + entry.igst_amount
         rec = ReconciliationRecord(
             tenant_id=tenant_id,
             invoice_id=None,
             gstr2b_entry_id=entry.id,
             match_status="MISSING_IN_BOOKS",
-            tax_difference=entry.cgst_amount + entry.sgst_amount + entry.igst_amount,
+            tax_difference=entry_tax,
             itc_eligible=False,
-            details={"message": "Invoice present in GSTR-2B portal but unrecorded in internal AP books."},
+            details={
+                "message": "Invoice present in GSTR-2B portal but unrecorded in internal AP books.",
+                "tax_amount": str(entry_tax),
+            },
         )
         reconciled_records.append(rec)
 

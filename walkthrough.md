@@ -74,3 +74,27 @@ Unlike global tools (Stampli, Tipalti) that lack Indian statutory compliance, an
     - `GET /invoices/{id}/compliance-results`: Retrieve detailed check breakdown and evidence.
     - `POST /compliance/rules`: Configure rule parameters and severity (BLOCK vs WARN).
     - `GET /compliance/rules`: List tenant-specific compliance rules.
+
+### E. 2-Way & 3-Way Matching Engine (Phase 5)
+- **Purchase Order & Goods Receipt Tracking**:
+  - Ingestion and tracking of Purchase Orders (`purchase_orders`, `purchase_order_lines`) and Goods Receipt Notes (`goods_receipts`, `goods_receipt_lines`).
+  - Itemized tracking of `quantity_received`, `quantity_accepted`, and `quantity_rejected`.
+- **Line-Level 2-Way Matching (Invoice ↔ PO)**:
+  - Matches invoice lines to PO lines using item code, HSN code, or description.
+  - Price variance check against configurable percentage tolerance and absolute amount threshold.
+  - Quantity variance check against PO authorized quantities.
+  - Tax rate variance check against PO tax rates.
+- **Line-Level 3-Way Matching (Invoice ↔ PO ↔ GRN)**:
+  - Validates invoiced quantities against actual accepted warehouse quantities (`quantity_accepted`).
+  - Automatically flags `UNRECEIVED_GOODS` or partial shipments before payment authorization.
+- **Tolerances & Non-PO Handling**:
+  - Tenant and vendor-specific tolerances (`matching_tolerances`): price % tolerance, quantity % tolerance, and absolute rounding threshold.
+  - Automatic detection and routing for Non-PO invoices (`match_type="NON_PO"`).
+- **Matching Pipeline Runner & Endpoints**:
+  - `POST /purchase-orders` & `GET /purchase-orders`: Ingest and retrieve tenant POs.
+  - `POST /goods-receipts` & `GET /goods-receipts`: Ingest and retrieve tenant GRNs.
+  - `POST /invoices/{id}/match`: Run 2-way or 3-way matching engine.
+  - `GET /invoices/{id}/match-result`: Fetch full matching breakdown and line item variances.
+  - `POST /matching/tolerances`: Configure tenant and vendor matching tolerances.
+  - Automatic invoice status transition: `status="matched"` on success, `status="matching_failed"` on variance/unmatched.
+  - Immutable audit logging for each matching run.

@@ -1,5 +1,12 @@
 # Log Changes
 
+## [2026-11-04] - Plan 5: 2-Way & 3-Way Matching Engine Completed
+- **Plan 5 Task 1 (`commit e327f1e`)**: Implemented `PurchaseOrder`, `PurchaseOrderLine`, `GoodsReceipt`, `GoodsReceiptLine`, `MatchRecord`, and `MatchingToleranceConfig` models with Alembic migration `0007_matching_engine.py` enforcing Postgres RLS. Verified in `tests/test_matching_models.py`.
+- **Plan 5 Task 2 (`commit a2c870b`)**: Built 2-way and 3-way line matching engine (`app/services/matching/engine.py`) with hierarchical item/HSN matching, percentage & absolute amount tolerances, and variance classification (`PRICE_VARIANCE`, `QUANTITY_VARIANCE`, `TAX_VARIANCE`, `UNRECEIVED_GOODS`). Verified in `tests/test_matching_engine.py`.
+- **Plan 5 Task 3 (`commit ec5c582`)**: Created `run_matching_pipeline` coordinator (`app/services/matching/runner.py`) handling PO resolution, GRN linking, Non-PO routing, invoice status transition (`matched` vs `matching_failed`), and immutable audit logging (`invoice.matched`). Verified in `tests/test_matching_runner.py`.
+- **Plan 5 Task 4 (`commit 3123533`)**: Built REST APIs (`POST/GET /purchase-orders`, `POST/GET /goods-receipts`, `POST /invoices/{id}/match`, `GET /invoices/{id}/match-result`, `POST /matching/tolerances`). Verified in `tests/test_matching_api.py`.
+- **Plan 5 Task 5**: Full test suite verification (54/54 tests passing) and documentation synchronization.
+
 ## [2026-11-04] - Plan 4: India Compliance Gate Completed
 - **Plan 4 Task 1 (`commit b709824`)**: Implemented `ComplianceResult`, `TdsRateTable`, and `ValidationRuleConfig` models with Alembic migration `0006_compliance_gate.py` enforcing Postgres RLS. Verified in `tests/test_compliance_models.py`.
 - **Plan 4 Task 2 (`commit 67ed45a`)**: Added GSTN validation clients, Luhn modulo 36 check digit calculator, Place of Supply (POS) tax component router (intra-state vs inter-state), and IRP e-invoice verification client. Verified in `tests/test_gstn_irp.py`.

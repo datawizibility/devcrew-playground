@@ -63,3 +63,15 @@
   5. Plan 4 Task 4 (`3fbabff`): Developed `run_compliance_gate` rule runner evaluating enabled rules, auto-transitioning invoice status to `compliance_passed` or `compliance_failed`, and writing immutable audit events.
   6. Plan 4 Task 5 (`0c34e40`): Built compliance REST APIs (`POST /invoices/{id}/check-compliance`, `GET /invoices/{id}/compliance-results`, `POST /compliance/rules`, `GET /compliance/rules`).
   7. Plan 4 Task 6: Full verification across entire test suite (45/45 tests passing, 100% green) and synchronized project documentation.
+
+### User
+> pls proceed
+
+### Assistant
+- Formulated and executed **Plan 5: 2-Way & 3-Way Matching Engine**:
+  1. Authored implementation plan `docs/superpowers/plans/2026-11-04-plan5-matching.md`.
+  2. Plan 5 Task 1 (`e327f1e`): Added `PurchaseOrder`, `PurchaseOrderLine`, `GoodsReceipt`, `GoodsReceiptLine`, `MatchRecord`, and `MatchingToleranceConfig` models with Alembic migration `0007_matching_engine.py` enforcing Postgres RLS.
+  3. Plan 5 Task 2 (`a2c870b`): Built 2-way and 3-way line matching engine (`app/services/matching/engine.py`) with tolerance rules (price %, quantity %, absolute rounding limit) and variance categorization.
+  4. Plan 5 Task 3 (`ec5c582`): Developed `run_matching_pipeline` coordinator (`app/services/matching/runner.py`) handling PO resolution, GRN linking, Non-PO routing, invoice status transition (`matched` vs `matching_failed`), and immutable audit logging (`invoice.matched`).
+  5. Plan 5 Task 4 (`3123533`): Built REST APIs for PO/GRN ingestion, 2-way/3-way matching execution, and tolerance configuration (`POST/GET /purchase-orders`, `POST/GET /goods-receipts`, `POST /invoices/{id}/match`, `GET /invoices/{id}/match-result`, `POST /matching/tolerances`).
+  6. Plan 5 Task 5: Full verification across entire test suite (54/54 tests passing, 100% green) and synchronized project documentation.

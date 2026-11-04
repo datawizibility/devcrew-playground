@@ -32,4 +32,11 @@
 - [x] Task 3 — commit ff729e7 (feat(compliance): add MSME 43B(h) due date and countdown guard with statutory TDS calculation engine)
 - [x] Task 4 — commit 3fbabff (feat(compliance): add compliance gate runner with blocker transitions and immutable audit logging)
 - [x] Task 5 — commit 0c34e40 (feat(compliance): expose compliance evaluation, results breakdown, and rule management REST APIs)
-- [x] Task 6 — documentation and full suite verification (45/45 tests passing)
+- [x] Task 6 — commit 3cdd842 (docs: complete Plan 4 India Compliance Gate documentation, walkthrough, and progress tracking)
+
+## Plan 5: 2-Way & 3-Way Matching Engine
+- [x] Task 1 — commit e327f1e (feat(matching): add PO, GRN, MatchRecord, and Tolerance models with RLS migration 0007)
+- [x] Task 2 — commit a2c870b (feat(matching): implement 2-way and 3-way line matching engine with tolerance checks and variance classification)
+- [x] Task 3 — commit ec5c582 (feat(matching): add matching pipeline coordinator with PO resolution, non-PO routing, and audit events)
+- [x] Task 4 — commit 3123533 (feat(matching): expose PO, GRN, and 2-way/3-way matching engine REST APIs)
+- [x] Task 5 — documentation and full suite verification (54/54 tests passing)

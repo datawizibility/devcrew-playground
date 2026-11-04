@@ -24,4 +24,12 @@
 - [x] Task 3 — commit 85af100 (feat: vendor template cache model and migration with Postgres RLS)
 - [x] Task 4 — commit a043044 (feat: extraction pipeline service with confidence routing and audit logging)
 - [x] Task 5 — commit 0c0f6e0 (feat: extraction API endpoints with confirm workflow and template learning)
-- [x] Task 6 — commit documentation update (docs: complete Plan 3 documentation, walkthrough, and progress tracking)
+- [x] Task 6 — commit a81d7d3 (docs: complete Plan 3 documentation, walkthrough, and progress tracking)
+
+## Plan 4: India Compliance Gate
+- [x] Task 1 — commit b709824 (feat(compliance): add compliance results, tds rate table, and rule config models with RLS migration 0006)
+- [x] Task 2 — commit 67ed45a (feat(compliance): add GSTN live validation, checksum, POS tax checks, and IRP e-invoice verification clients)
+- [x] Task 3 — commit ff729e7 (feat(compliance): add MSME 43B(h) due date and countdown guard with statutory TDS calculation engine)
+- [x] Task 4 — commit 3fbabff (feat(compliance): add compliance gate runner with blocker transitions and immutable audit logging)
+- [x] Task 5 — commit 0c34e40 (feat(compliance): expose compliance evaluation, results breakdown, and rule management REST APIs)
+- [x] Task 6 — documentation and full suite verification (45/45 tests passing)

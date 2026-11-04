@@ -50,3 +50,16 @@
   4. Plan 3 Task 4 (`a043044`): Extraction pipeline coordinator (`app/services/extraction.py`) performing multimodal extraction, line item extraction, vendor auto-linking, status routing, and audit logging.
   5. Plan 3 Task 5 (`0c0f6e0`): Extraction API routes (`POST /invoices/{id}/extract`, `GET /invoices/{id}/extracted-data`, `POST /invoices/{id}/confirm`) with human override editing and template learning flywheel.
   6. Plan 3 Task 6: Full verification of 27 unit and integration tests (100% pass) and synchronized project documentation.
+
+### User
+> yes pls
+
+### Assistant
+- Formulated and executed **Plan 4: India Compliance Gate**:
+  1. Authored implementation plan `docs/superpowers/plans/2026-11-04-plan4-compliance.md`.
+  2. Plan 4 Task 1 (`b709824`): Added `ComplianceResult`, `TdsRateTable`, and `ValidationRuleConfig` models with Alembic migration `0006_compliance_gate.py` enforcing Postgres RLS.
+  3. Plan 4 Task 2 (`67ed45a`): Built GSTN live verification client, Luhn modulo 36 check digit calculation, Place of Supply (POS) tax component router (intra-state vs inter-state), and IRP e-invoice verification client.
+  4. Plan 4 Task 3 (`ff729e7`): Implemented MSME Section 43B(h) payment deadline guard (15-day / 45-day statutory limits) with breach/warning countdowns and statutory TDS calculation engine (Sec 194C, 194J, 194I, 194Q, and Sec 393 ready) with Section 206AA missing-PAN penalty.
+  5. Plan 4 Task 4 (`3fbabff`): Developed `run_compliance_gate` rule runner evaluating enabled rules, auto-transitioning invoice status to `compliance_passed` or `compliance_failed`, and writing immutable audit events.
+  6. Plan 4 Task 5 (`0c34e40`): Built compliance REST APIs (`POST /invoices/{id}/check-compliance`, `GET /invoices/{id}/compliance-results`, `POST /compliance/rules`, `GET /compliance/rules`).
+  7. Plan 4 Task 6: Full verification across entire test suite (45/45 tests passing, 100% green) and synchronized project documentation.

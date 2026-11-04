@@ -49,3 +49,28 @@ Unlike global tools (Stampli, Tipalti) that lack Indian statutory compliance, an
   - `POST /invoices/{id}/extract`: Executes multimodal extraction pipeline.
   - `GET /invoices/{id}/extracted-data`: Returns per-field confidence metadata.
   - `POST /invoices/{id}/confirm`: Allows human approvers to confirm or correct fields, advancing status and incrementing vendor template learning count.
+
+### D. Native India Compliance Gate (Phase 4)
+- **GSTN Verification & Luhn-36 Checksum**: Real-time validation of supplier GSTIN status (`ACTIVE`, `CANCELLED`, `SUSPENDED`), entity registration type, and 15th-character modulo 36 check digit.
+- **Place of Supply (POS) & Tax Component Routing**: Cross-checks supplier GSTIN state vs recipient GSTIN state:
+  - Intra-state (same state code): Enforces CGST + SGST (blocks if IGST charged).
+  - Inter-state (differing state codes): Enforces IGST (blocks if CGST or SGST charged).
+- **IRP e-Invoice Authenticity**: Validates 64-character hexadecimal IRN SHA-256 strings and verifies registration against IRP portal.
+- **MSME Section 43B(h) Protection Engine**:
+  - Automatically identifies Udyam-registered Micro & Small enterprise suppliers.
+  - Computes statutory deadlines: 15 days (unwritten agreement) vs max 45 days (written agreement).
+  - Calculates live countdowns and flags warnings/breaches before year-end tax deduction disallowance occurs.
+- **Statutory TDS Engine**:
+  - Entity classification derived from 4th character of PAN (Company, Individual, HUF, Firm, Trust, etc.).
+  - Rate lookup across sections: 194C, 194J, 194I, 194Q, and Section 393 ready (Income Tax Act 2025).
+  - Automatic 20% higher deduction under Section 206AA for missing/invalid PAN.
+  - Section 197 lower/nil withholding certificate support.
+- **Compliance Gate Runner & APIs**:
+  - Evaluates all active tenant rules; any `BLOCK` failure immediately transitions invoice to `status="compliance_failed"`, preventing further matching or posting.
+  - Clean passes advance invoice to `status="compliance_passed"`.
+  - Immutable audit logging for each evaluation run.
+  - Endpoints:
+    - `POST /invoices/{id}/check-compliance`: Run compliance gate.
+    - `GET /invoices/{id}/compliance-results`: Retrieve detailed check breakdown and evidence.
+    - `POST /compliance/rules`: Configure rule parameters and severity (BLOCK vs WARN).
+    - `GET /compliance/rules`: List tenant-specific compliance rules.

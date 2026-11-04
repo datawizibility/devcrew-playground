@@ -1,5 +1,13 @@
 # Log Changes
 
+## [2026-11-04] - Plan 4: India Compliance Gate Completed
+- **Plan 4 Task 1 (`commit b709824`)**: Implemented `ComplianceResult`, `TdsRateTable`, and `ValidationRuleConfig` models with Alembic migration `0006_compliance_gate.py` enforcing Postgres RLS. Verified in `tests/test_compliance_models.py`.
+- **Plan 4 Task 2 (`commit 67ed45a`)**: Added GSTN validation clients, Luhn modulo 36 check digit calculator, Place of Supply (POS) tax component router (intra-state vs inter-state), and IRP e-invoice verification client. Verified in `tests/test_gstn_irp.py`.
+- **Plan 4 Task 3 (`commit ff729e7`)**: Created MSME Section 43B(h) due date and countdown guard (15-day / 45-day statutory deadlines) and statutory TDS calculation engine (Sec 194C, 194J, 194I, 194Q, and Sec 393 ready) with Section 206AA missing-PAN 20% penalty. Verified in `tests/test_tds_msme.py`.
+- **Plan 4 Task 4 (`commit 3fbabff`)**: Implemented `run_compliance_gate` rule runner evaluating enabled rules, auto-transitioning invoice status to `compliance_passed` or `compliance_failed`, and writing immutable audit events. Verified in `tests/test_compliance_runner.py`.
+- **Plan 4 Task 5 (`commit 0c34e40`)**: Built compliance REST APIs (`POST /invoices/{id}/check-compliance`, `GET /invoices/{id}/compliance-results`, `POST /compliance/rules`, `GET /compliance/rules`). Verified in `tests/test_compliance_api.py`.
+- **Plan 4 Task 6**: Full test suite verification (45/45 tests passing) and documentation synchronization.
+
 ## [2026-11-04] - Plan 3: AI Extraction & Confidence Scoring Completed
 - **Plan 3 Task 1 (`commit 1117256`)**: Implemented `FieldConfidence[T]`, `ExtractedHeader`, `ExtractedLineItem`, and `ExtractionResult` with automated `is_low_confidence()` threshold gating. Verified in `tests/test_extraction_schemas.py`.
 - **Plan 3 Task 2 (`commit 2c14ffc`)**: Created provider-agnostic `BaseLLMClient` protocol, `MockLLMClient`, `GeminiLLMClient`, `OpenAILLMClient`, and dynamic client factory with configuration in `app/config.py`. Verified in `tests/test_llm_adapter.py`.

@@ -26,9 +26,24 @@ async def post_invoice_to_erp(
     if not invoice or invoice.tenant_id != tenant_id:
         raise ValueError(f"Invoice {invoice_id} not found for tenant {tenant_id}")
 
-    if invoice.status not in ("approved", "posted"):
+    if invoice.status != "approved":
         raise ValueError(
             f"Invoice {invoice_id} must be in 'approved' status to post to ERP (current status: {invoice.status})"
+        )
+
+    # Check if invoice has already been successfully posted to ERP
+    existing_posting = (
+        await session.execute(
+            select(ErpPosting).where(
+                ErpPosting.tenant_id == tenant_id,
+                ErpPosting.invoice_id == invoice.id,
+                ErpPosting.status == "SUCCESS",
+            )
+        )
+    ).scalar_one_or_none()
+    if existing_posting:
+        raise ValueError(
+            f"Invoice {invoice_id} has already been posted to ERP (ERP Reference: {existing_posting.erp_reference})"
         )
 
     # 1. Load Vendor & Compliance Data

@@ -3,6 +3,7 @@ import io
 import uuid
 from collections.abc import Sequence
 from typing import Any, Protocol
+from xml.sax.saxutils import escape as xml_escape
 
 from pydantic import BaseModel, ConfigDict
 
@@ -42,6 +43,15 @@ class GenericJsonAdapter:
         compliance_results: Sequence[ComplianceResult] | None = None,
     ) -> ErpPostingResult:
         jv = generate_journal_voucher(invoice, vendor, compliance_results)
+        if not jv.is_balanced:
+            return ErpPostingResult(
+                success=False,
+                erp_reference=None,
+                payload={},
+                response={"error": "VOUCHER_UNBALANCED"},
+                error_message=f"Journal voucher is unbalanced: Debit ({jv.total_debit}) != Credit ({jv.total_credit}). Cannot post to ERP.",
+            )
+
         erp_ref = f"GEN-{invoice.invoice_number or uuid.uuid4().hex[:8]}"
 
         payload = {
@@ -81,6 +91,15 @@ class GenericCsvAdapter:
         compliance_results: Sequence[ComplianceResult] | None = None,
     ) -> ErpPostingResult:
         jv = generate_journal_voucher(invoice, vendor, compliance_results)
+        if not jv.is_balanced:
+            return ErpPostingResult(
+                success=False,
+                erp_reference=None,
+                payload={},
+                response={"error": "VOUCHER_UNBALANCED"},
+                error_message=f"Journal voucher is unbalanced: Debit ({jv.total_debit}) != Credit ({jv.total_credit}). Cannot post to ERP.",
+            )
+
         erp_ref = f"CSV-{invoice.invoice_number or uuid.uuid4().hex[:8]}"
 
         output = io.StringIO()
@@ -123,10 +142,23 @@ class TallyPrimeAdapter:
         compliance_results: Sequence[ComplianceResult] | None = None,
     ) -> ErpPostingResult:
         jv = generate_journal_voucher(invoice, vendor, compliance_results)
+        if not jv.is_balanced:
+            return ErpPostingResult(
+                success=False,
+                erp_reference=None,
+                payload={},
+                response={"error": "VOUCHER_UNBALANCED"},
+                error_message=f"Journal voucher is unbalanced: Debit ({jv.total_debit}) != Credit ({jv.total_credit}). Cannot post to ERP.",
+            )
+
         erp_ref = f"TALLY-{invoice.invoice_number or uuid.uuid4().hex[:8]}"
         company = (config.settings or {}).get("company_name", "Primary Company")
 
-        # Generate XML matching Tally Prime XML specification
+        # Generate XML matching Tally Prime XML specification with proper XML escaping
+        safe_company = xml_escape(company)
+        safe_ref = xml_escape(jv.reference_number)
+        safe_vendor = xml_escape(jv.vendor_name)
+
         xml_lines = [
             "<ENVELOPE>",
             "  <HEADER>",
@@ -134,24 +166,25 @@ class TallyPrimeAdapter:
             "  </HEADER>",
             "  <BODY>",
             "    <IMPORTDATA>",
-            f"      <REQUESTDESC><STATICVARIABLES><SVCURRENTCOMPANY>{company}</SVCURRENTCOMPANY></STATICVARIABLES></REQUESTDESC>",
+            f"      <REQUESTDESC><STATICVARIABLES><SVCURRENTCOMPANY>{safe_company}</SVCURRENTCOMPANY></STATICVARIABLES></REQUESTDESC>",
             "      <REQUESTDATA>",
             '        <TALLYMESSAGE xmlns:UDF="TallyUDF">',
             '          <VOUCHER VCHTYPE="Purchase" ACTION="Create" OBJVIEW="Accounting Voucher View">',
             f"            <DATE>{jv.voucher_date.strftime('%Y%m%d')}</DATE>",
             "            <VOUCHERTYPENAME>Purchase</VOUCHERTYPENAME>",
-            f"            <REFERENCE>{jv.reference_number}</REFERENCE>",
-            f"            <PARTYLEDGERNAME>{jv.vendor_name}</PARTYLEDGERNAME>",
+            f"            <REFERENCE>{safe_ref}</REFERENCE>",
+            f"            <PARTYLEDGERNAME>{safe_vendor}</PARTYLEDGERNAME>",
         ]
 
         for e in jv.entries:
             # In Tally XML, negative amount represents Debit, positive represents Credit
             is_debit = "Yes" if e.entry_type == "DEBIT" else "No"
             amt_sign = f"-{e.amount}" if e.entry_type == "DEBIT" else str(e.amount)
+            safe_ledger = xml_escape(e.ledger_name)
             xml_lines.extend(
                 [
                     "            <ALLLEDGERENTRIES.LIST>",
-                    f"              <LEDGERNAME>{e.ledger_name}</LEDGERNAME>",
+                    f"              <LEDGERNAME>{safe_ledger}</LEDGERNAME>",
                     f"              <ISDEEMEDPOSITIVE>{is_debit}</ISDEEMEDPOSITIVE>",
                     f"              <AMOUNT>{amt_sign}</AMOUNT>",
                     "            </ALLLEDGERENTRIES.LIST>",

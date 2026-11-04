@@ -29,6 +29,7 @@ class ReconciliationRecordRead(BaseModel):
     match_status: str
     tax_difference: Decimal = Field(default=Decimal("0.00"))
     itc_eligible: bool
+    filing_period: str | None = None
     details: dict[str, Any] = Field(default_factory=dict)
     reconciled_at: datetime.datetime
 

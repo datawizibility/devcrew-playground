@@ -142,6 +142,8 @@ async def get_reconciliation_summary(
 ) -> ReconciliationSummary:
     """Retrieves current GSTR-2B reconciliation summary and ITC risk metrics."""
     stmt = select(ReconciliationRecord).where(ReconciliationRecord.tenant_id == auth.tenant_id)
+    if filing_period:
+        stmt = stmt.where(ReconciliationRecord.filing_period == filing_period)
     records = (await db.execute(stmt)).scalars().all()
     return _build_summary(records, filing_period=filing_period)
 

@@ -1,3 +1,4 @@
+import calendar
 import datetime
 import re
 import uuid
@@ -10,6 +11,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Invoice, Vendor
 from app.models.reconciliation import Gstr2bEntry, ReconciliationRecord
 from app.services.audit import record_audit
+
+
+def parse_filing_period(period_str: str | None) -> tuple[int, int] | None:
+    """Parses filing period into (year, month). Supports MMYYYY, MM-YYYY, YYYY-MM."""
+    if not period_str:
+        return None
+    s = period_str.strip()
+    if "-" in s:
+        parts = s.split("-")
+        if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+            if len(parts[0]) == 4:
+                return int(parts[0]), int(parts[1])
+            return int(parts[1]), int(parts[0])
+    elif len(s) == 6 and s.isdigit():
+        return int(s[2:]), int(s[:2])
+    return None
 
 
 def normalize_invoice_number(num: str | None) -> str:
@@ -123,6 +140,12 @@ async def run_gstr2b_reconciliation(
         .outerjoin(Vendor, Invoice.vendor_id == Vendor.id)
         .where(Invoice.tenant_id == tenant_id, Invoice.status != "rejected")
     )
+    period_ym = parse_filing_period(filing_period)
+    if period_ym:
+        year, month = period_ym
+        last_day = calendar.monthrange(year, month)[1]
+        end_date = datetime.date(year, month, last_day)
+        inv_stmt = inv_stmt.where(Invoice.invoice_date <= end_date)
     inv_rows = (await session.execute(inv_stmt)).all()
 
     # 2. Fetch GSTR-2B entries
@@ -131,8 +154,10 @@ async def run_gstr2b_reconciliation(
         gstr_stmt = gstr_stmt.where(Gstr2bEntry.filing_period == filing_period)
     gstr_entries = (await session.execute(gstr_stmt)).scalars().all()
 
-    # 3. Clean existing reconciliation records for this tenant/period
+    # 3. Clean existing reconciliation records for this specific tenant/period
     del_stmt = delete(ReconciliationRecord).where(ReconciliationRecord.tenant_id == tenant_id)
+    if filing_period:
+        del_stmt = del_stmt.where(ReconciliationRecord.filing_period == filing_period)
     await session.execute(del_stmt)
 
     # Index GSTR-2B entries by (gstin, normalized_invoice_number)
@@ -163,6 +188,7 @@ async def run_gstr2b_reconciliation(
                     match_status="EXACT_MATCH",
                     tax_difference=tax_diff,
                     itc_eligible=entry.itc_available,
+                    filing_period=filing_period,
                     details={
                         "message": "Clean match with GSTR-2B statement",
                         "tax_amount": str(book_tax),
@@ -176,6 +202,7 @@ async def run_gstr2b_reconciliation(
                     match_status="AMOUNT_MISMATCH",
                     tax_difference=tax_diff,
                     itc_eligible=False,
+                    filing_period=filing_period,
                     details={
                         "message": f"Tax discrepancy between books (₹{book_tax}) and portal (₹{portal_tax})",
                         "book_tax": str(book_tax),
@@ -191,6 +218,7 @@ async def run_gstr2b_reconciliation(
                 match_status="MISSING_IN_GSTR2B",
                 tax_difference=inv.tax_amount or Decimal("0.00"),
                 itc_eligible=False,
+                filing_period=filing_period,
                 details={
                     "message": "Invoice not found in GSTR-2B. Supplier GSTR-1 unfiled or pending.",
                     "tax_amount": str(inv.tax_amount or Decimal("0.00")),
@@ -209,6 +237,7 @@ async def run_gstr2b_reconciliation(
             match_status="MISSING_IN_BOOKS",
             tax_difference=entry_tax,
             itc_eligible=False,
+            filing_period=filing_period,
             details={
                 "message": "Invoice present in GSTR-2B portal but unrecorded in internal AP books.",
                 "tax_amount": str(entry_tax),

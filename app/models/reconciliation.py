@@ -42,6 +42,7 @@ class ReconciliationRecord(TenantMixin):
     )  # EXACT_MATCH, AMOUNT_MISMATCH, DATE_MISMATCH, MISSING_IN_GSTR2B, MISSING_IN_BOOKS
     tax_difference: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, default=Decimal("0.00"))
     itc_eligible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    filing_period: Mapped[str | None] = mapped_column(String(10), nullable=True, index=True)
     reconciled_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.datetime.now(datetime.UTC)
     )

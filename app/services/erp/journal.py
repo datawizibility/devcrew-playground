@@ -114,6 +114,17 @@ def generate_journal_voucher(
 
     tot_debit = sum((e.amount for e in entries if e.entry_type == "DEBIT"), Decimal("0.00"))
     tot_credit = sum((e.amount for e in entries if e.entry_type == "CREDIT"), Decimal("0.00"))
+
+    # Apply Round Off ledger entry for minor statutory/rounding drift (<= ₹1.00)
+    diff = tot_credit - tot_debit
+    if diff != Decimal("0.00") and abs(diff) <= Decimal("1.00"):
+        if diff > Decimal("0.00"):
+            entries.append(JournalEntry(ledger_name="Round Off", entry_type="DEBIT", amount=diff))
+        else:
+            entries.append(JournalEntry(ledger_name="Round Off", entry_type="CREDIT", amount=-diff))
+        tot_debit = sum((e.amount for e in entries if e.entry_type == "DEBIT"), Decimal("0.00"))
+        tot_credit = sum((e.amount for e in entries if e.entry_type == "CREDIT"), Decimal("0.00"))
+
     is_balanced = abs(tot_debit - tot_credit) < Decimal("0.01")
 
     return JournalVoucher(

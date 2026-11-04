@@ -1,3 +1,4 @@
+import uuid
 from collections.abc import Sequence
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -52,42 +53,74 @@ class OverallMatchResult(BaseModel):
 def _find_matching_po_line(
     inv_line: InvoiceLine,
     po_lines: Sequence[PurchaseOrderLine],
+    consumed_po_line_ids: set[uuid.UUID] | None = None,
 ) -> PurchaseOrderLine | None:
-    """Finds best matching PO line using item code, HSN code, or description/line number."""
-    # 1. Exact match by item_code if present on both
-    if hasattr(inv_line, "hsn_code") and inv_line.hsn_code:
-        for po in po_lines:
-            if po.hsn_code and po.hsn_code.strip() == inv_line.hsn_code.strip():
+    """Finds best matching PO line using item code, HSN code, line number, or description overlap without arbitrary fallback."""
+    available = [po for po in po_lines if not consumed_po_line_ids or po.id not in consumed_po_line_ids]
+    if not available:
+        return None
+
+    # 1. Match by item_code if present on both
+    if hasattr(inv_line, "item_code") and inv_line.item_code:
+        for po in available:
+            if po.item_code and po.item_code.strip().upper() == inv_line.item_code.strip().upper():
                 return po
 
-    # 2. Line number fallback if count matches
-    for po in po_lines:
+    # 2. Line number match with HSN or word compatibility
+    for po in available:
         if po.line_number == inv_line.line_number:
-            return po
+            if (
+                hasattr(inv_line, "hsn_code")
+                and inv_line.hsn_code
+                and po.hsn_code
+                and po.hsn_code.strip() == inv_line.hsn_code.strip()
+            ):
+                return po
+            inv_words = set(inv_line.item_description.lower().split())
+            po_words = set(po.item_description.lower().split())
+            if inv_words & po_words:
+                return po
 
-    # 3. Simple text similarity or first available
-    inv_desc_words = set(inv_line.item_description.lower().split())
-    for po in po_lines:
-        po_words = set(po.item_description.lower().split())
-        if inv_desc_words & po_words:
-            return po
+    # 3. HSN code match with text word overlap
+    if hasattr(inv_line, "hsn_code") and inv_line.hsn_code:
+        for po in available:
+            if po.hsn_code and po.hsn_code.strip() == inv_line.hsn_code.strip():
+                inv_words = set(inv_line.item_description.lower().split())
+                po_words = set(po.item_description.lower().split())
+                if inv_words & po_words:
+                    return po
 
-    return po_lines[0] if po_lines else None
+    # 4. Description text overlap (require meaningful keyword match)
+    inv_desc_words = {w for w in inv_line.item_description.lower().split() if len(w) > 3}
+    if inv_desc_words:
+        for po in available:
+            po_words = {w for w in po.item_description.lower().split() if len(w) > 3}
+            if inv_desc_words & po_words:
+                return po
+
+    # No blind fallback to po_lines[0]
+    return None
 
 
 def _find_matching_grn_lines(
     po_line: PurchaseOrderLine | None,
     grn_lines: Sequence[GoodsReceiptLine],
+    consumed_grn_line_ids: set[uuid.UUID] | None = None,
 ) -> list[GoodsReceiptLine]:
-    """Finds corresponding GRN lines for a given PO line."""
+    """Finds corresponding GRN lines for a given PO line without arbitrary fallback."""
     if not po_line or not grn_lines:
         return []
-    matches = [g for g in grn_lines if g.po_line_id == po_line.id or g.line_number == po_line.line_number]
-    if not matches and grn_lines:
-        # Fallback by item description word overlap
-        po_words = set(po_line.item_description.lower().split())
-        matches = [g for g in grn_lines if set(g.item_description.lower().split()) & po_words]
-    return matches or [grn_lines[0]]
+    available = [g for g in grn_lines if not consumed_grn_line_ids or g.id not in consumed_grn_line_ids]
+    matches = [g for g in available if g.po_line_id == po_line.id]
+    if not matches:
+        po_words = {w for w in po_line.item_description.lower().split() if len(w) > 3}
+        matches = [
+            g
+            for g in available
+            if g.line_number == po_line.line_number
+            and ({w for w in g.item_description.lower().split() if len(w) > 3} & po_words)
+        ]
+    return matches
 
 
 def perform_2way_match(
@@ -104,9 +137,10 @@ def perform_2way_match(
 
     has_variance = False
     has_unmatched = False
+    consumed_po_line_ids: set[uuid.UUID] = set()
 
     for inv_line in invoice_lines:
-        po_line = _find_matching_po_line(inv_line, po_lines)
+        po_line = _find_matching_po_line(inv_line, po_lines, consumed_po_line_ids)
         if not po_line:
             has_unmatched = True
             line_results.append(
@@ -122,6 +156,9 @@ def perform_2way_match(
             )
             continue
 
+        if hasattr(po_line, "id") and po_line.id:
+            consumed_po_line_ids.add(po_line.id)
+
         inv_price = inv_line.unit_price or Decimal("0.00")
         po_price = po_line.unit_price
         inv_qty = inv_line.quantity or Decimal("0.00")
@@ -132,13 +169,17 @@ def perform_2way_match(
 
         variance_types: list[str] = []
 
-        # Check Price Tolerance
-        price_pct = (abs(price_diff) / po_price * Decimal(100)) if po_price > 0 else Decimal("0.00")
-        price_var_amt = (price_diff * inv_qty).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        if (
-            price_diff > 0
-            and price_pct > tolerance.price_tolerance_pct
-            and price_var_amt > tolerance.amount_tolerance_abs
+        # Check Price Tolerance (OR condition with zero-price guard)
+        if po_price <= Decimal("0.00") and inv_price > Decimal("0.00"):
+            price_pct = Decimal("100.00")
+        elif po_price > Decimal("0.00"):
+            price_pct = abs(price_diff) / po_price * Decimal(100)
+        else:
+            price_pct = Decimal("0.00")
+
+        price_var_amt = (abs(price_diff) * inv_qty).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if price_diff > Decimal("0.00") and (
+            price_pct > tolerance.price_tolerance_pct or price_var_amt > tolerance.amount_tolerance_abs
         ):
             variance_types.append("PRICE_VARIANCE")
             tot_price_var += price_diff
@@ -216,6 +257,8 @@ def perform_3way_match(
     tot_var_amt = res_2way.total_variance_amount
     tot_qty_var = res_2way.total_quantity_variance
 
+    consumed_grn_line_ids: set[uuid.UUID] = set()
+
     for line_res in res_2way.line_results:
         po_line = (
             next((p for p in po_lines if p.line_number == line_res.matched_po_line_number), None)
@@ -223,7 +266,10 @@ def perform_3way_match(
             else None
         )
 
-        matching_grn = _find_matching_grn_lines(po_line, grn_lines)
+        matching_grn = _find_matching_grn_lines(po_line, grn_lines, consumed_grn_line_ids)
+        for g in matching_grn:
+            if hasattr(g, "id") and g.id:
+                consumed_grn_line_ids.add(g.id)
         tot_accepted = sum(g.quantity_accepted for g in matching_grn)
 
         line_res.accepted_qty = tot_accepted

@@ -86,25 +86,33 @@ async def confirm_extraction_endpoint(
 
     invoice.status = "extracted"
 
-    # Update or register vendor template
+    # Update or register vendor template based on whether overrides were needed
     if invoice.vendor_id:
         sig = f"sig_{invoice.vendor_id}"
         tpl_stmt = select(VendorTemplate).where(VendorTemplate.vendor_id == invoice.vendor_id).limit(1)
         tpl = (await session.execute(tpl_stmt)).scalar_one_or_none()
-        if not tpl:
-            tpl = VendorTemplate(
-                tenant_id=invoice.tenant_id,
-                vendor_id=invoice.vendor_id,
-                template_name="Default Layout",
-                layout_signature=sig,
-                confirmation_count=1,
-                is_trusted=False,
-            )
-            session.add(tpl)
+
+        if overrides:
+            # Manual corrections indicate template cannot yet be trusted
+            if tpl:
+                tpl.is_trusted = False
+                tpl.confirmation_count = max(0, tpl.confirmation_count - 1)
         else:
-            tpl.confirmation_count += 1
-            if tpl.confirmation_count >= 3:
-                tpl.is_trusted = True
+            # Clean confirmation without overrides increments trust
+            if not tpl:
+                tpl = VendorTemplate(
+                    tenant_id=invoice.tenant_id,
+                    vendor_id=invoice.vendor_id,
+                    template_name="Default Layout",
+                    layout_signature=sig,
+                    confirmation_count=1,
+                    is_trusted=False,
+                )
+                session.add(tpl)
+            else:
+                tpl.confirmation_count += 1
+                if tpl.confirmation_count >= 3:
+                    tpl.is_trusted = True
 
     await session.flush()
 

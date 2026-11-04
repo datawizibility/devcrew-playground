@@ -90,15 +90,22 @@ async def run_matching_pipeline(
         )
         return match_rec
 
-    # 3. Resolve Tolerance Configuration
-    tol_row = (
-        await session.execute(
-            select(MatchingToleranceConfig).where(
-                MatchingToleranceConfig.tenant_id == tenant_id,
-                (MatchingToleranceConfig.vendor_id == po.vendor_id) | (MatchingToleranceConfig.vendor_id.is_(None)),
+    # 3. Resolve Tolerance Configuration (prioritize vendor-specific over tenant default)
+    tol_rows = (
+        (
+            await session.execute(
+                select(MatchingToleranceConfig)
+                .where(
+                    MatchingToleranceConfig.tenant_id == tenant_id,
+                    (MatchingToleranceConfig.vendor_id == po.vendor_id) | (MatchingToleranceConfig.vendor_id.is_(None)),
+                )
+                .order_by(MatchingToleranceConfig.vendor_id.isnot(None).desc())
             )
         )
-    ).scalar_one_or_none()
+        .scalars()
+        .all()
+    )
+    tol_row = tol_rows[0] if tol_rows else None
 
     tolerance = (
         ToleranceRule(

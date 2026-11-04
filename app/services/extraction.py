@@ -52,11 +52,23 @@ async def run_extraction_pipeline(
 
     llm = get_llm_client()
     extraction_result = await llm.extract_invoice(doc_bytes, primary_doc.file_type)
+    header = extraction_result.header
     if trusted_tpl:
         extraction_result.extraction_method = "template_cache"
-        extraction_result.overall_confidence = 1.0
-
-    header = extraction_result.header
+        # Only boost confidence if required fields are present; never force 1.0 blindly
+        if (
+            extraction_result.overall_confidence >= 0.70
+            and header.invoice_number.value
+            and header.total_amount.value is not None
+        ):
+            extraction_result.overall_confidence = min(0.99, extraction_result.overall_confidence + 0.10)
+        # Apply field rules configured on trusted template
+        if trusted_tpl.field_rules:
+            for field_name, rule_val in trusted_tpl.field_rules.items():
+                if hasattr(header, field_name):
+                    fld = getattr(header, field_name)
+                    if hasattr(fld, "value") and fld.value is None:
+                        fld.value = rule_val
 
     # Associate Vendor if GSTIN or name available
     if not invoice.vendor_id and header.vendor_gstin.value:

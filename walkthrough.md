@@ -98,3 +98,21 @@ Unlike global tools (Stampli, Tipalti) that lack Indian statutory compliance, an
   - `POST /matching/tolerances`: Configure tenant and vendor matching tolerances.
   - Automatic invoice status transition: `status="matched"` on success, `status="matching_failed"` on variance/unmatched.
   - Immutable audit logging for each matching run.
+
+### F. Approval Workflows & Exception Resolution (Phase 6)
+- **Configurable Multi-Tier Approval Policies**:
+  - Threshold-based tiering (`approval_policies` and `approval_rules`): Amount boundaries (`min_amount`, `max_amount`), priority ordering, and role-based assignments.
+  - Sequential step chains (e.g. L1 AP Lead $\to$ L2 Department Head $\to$ L3 CFO).
+- **Approval Instance Lifecycle**:
+  - `POST /invoices/{id}/submit-for-approval`: Automatically evaluates tenant policies, generates sequential `ApprovalStep` records, and updates `invoice.status = "pending_approval"`.
+  - Cryptographically signed action tokens generated per step (`action_token`) for remote/email sign-off.
+- **One-Click Tokenized Action Execution**:
+  - `POST /approval-tokens/{token}/execute`: Allows designated executive approvers to approve or reject directly from notification emails without authenticating into the web portal.
+  - Validates HMAC signature, enforces expiry, and isolates RLS tenant context safely.
+- **Decision Execution & Rejection Handling**:
+  - `POST /approval-steps/{id}/action`: Authenticated multi-step sign-off.
+  - Advancing steps updates `request.current_step_number`.
+  - On final approval: `invoice.status = "approved"`, `request.status = "APPROVED"`.
+  - On any rejection: Terminates workflow, records rejection reason, sets `invoice.status = "rejected"`.
+  - `GET /invoices/{id}/approval-status`: Live status and step tracking.
+  - Immutable audit logs recorded for every step transition and final decision.

@@ -1,5 +1,12 @@
 # Log Changes
 
+## [2026-11-04] - Plan 6: Approval Workflows & Exception Resolution Completed
+- **Plan 6 Task 1 (`commit 6581215`)**: Implemented `ApprovalPolicy`, `ApprovalRule`, `ApprovalRequest`, and `ApprovalStep` models with Alembic migration `0008_approval_workflows.py` enforcing Postgres RLS. Verified in `tests/test_workflow_models.py`.
+- **Plan 6 Task 2 (`commit 13b130f`)**: Created cryptographic one-click action token generator and verifier (`app/services/workflow/tokens.py`) for email-based approvals. Verified in `tests/test_workflow_tokens.py`.
+- **Plan 6 Task 3 (`commit 608f5ce`)**: Built approval workflow engine (`app/services/workflow/engine.py`) handling policy matching, step generation, multi-tier execution, rejection termination, and immutable audit logging (`invoice.approved`, `invoice.rejected`, `workflow.step_completed`). Verified in `tests/test_workflow_engine.py`.
+- **Plan 6 Task 4 (`commit 27bd08c`)**: Built approval REST APIs (`POST/GET /approval-policies`, `POST /invoices/{id}/submit-for-approval`, `POST /approval-steps/{id}/action`, `POST /approval-tokens/{token}/execute`, `GET /invoices/{id}/approval-status`). Verified in `tests/test_workflow_api.py`.
+- **Plan 6 Task 5**: Full test suite verification (61/61 tests passing) and documentation synchronization.
+
 ## [2026-11-04] - Plan 5: 2-Way & 3-Way Matching Engine Completed
 - **Plan 5 Task 1 (`commit e327f1e`)**: Implemented `PurchaseOrder`, `PurchaseOrderLine`, `GoodsReceipt`, `GoodsReceiptLine`, `MatchRecord`, and `MatchingToleranceConfig` models with Alembic migration `0007_matching_engine.py` enforcing Postgres RLS. Verified in `tests/test_matching_models.py`.
 - **Plan 5 Task 2 (`commit a2c870b`)**: Built 2-way and 3-way line matching engine (`app/services/matching/engine.py`) with hierarchical item/HSN matching, percentage & absolute amount tolerances, and variance classification (`PRICE_VARIANCE`, `QUANTITY_VARIANCE`, `TAX_VARIANCE`, `UNRECEIVED_GOODS`). Verified in `tests/test_matching_engine.py`.

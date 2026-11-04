@@ -39,4 +39,11 @@
 - [x] Task 2 — commit a2c870b (feat(matching): implement 2-way and 3-way line matching engine with tolerance checks and variance classification)
 - [x] Task 3 — commit ec5c582 (feat(matching): add matching pipeline coordinator with PO resolution, non-PO routing, and audit events)
 - [x] Task 4 — commit 3123533 (feat(matching): expose PO, GRN, and 2-way/3-way matching engine REST APIs)
-- [x] Task 5 — documentation and full suite verification (54/54 tests passing)
+- [x] Task 5 — commit 2dac8db (docs: complete Plan 5 2-Way & 3-Way Matching Engine documentation, walkthrough, and progress tracking)
+
+## Plan 6: Approval Workflows & Exception Resolution
+- [x] Task 1 — commit 6581215 (feat(workflow): add ApprovalPolicy, ApprovalRule, ApprovalRequest, and ApprovalStep models with RLS migration 0008)
+- [x] Task 2 — commit 13b130f (feat(workflow): implement cryptographic one-click action token generator and verifier)
+- [x] Task 3 — commit 608f5ce (feat(workflow): implement multi-step approval workflow engine, policy matcher, and rejection handling)
+- [x] Task 4 — commit 27bd08c (feat(workflow): expose approval policies, step actions, and tokenized one-click approval REST APIs)
+- [x] Task 5 — documentation and full suite verification (61/61 tests passing)

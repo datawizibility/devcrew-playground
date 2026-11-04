@@ -75,3 +75,15 @@
   4. Plan 5 Task 3 (`ec5c582`): Developed `run_matching_pipeline` coordinator (`app/services/matching/runner.py`) handling PO resolution, GRN linking, Non-PO routing, invoice status transition (`matched` vs `matching_failed`), and immutable audit logging (`invoice.matched`).
   5. Plan 5 Task 4 (`3123533`): Built REST APIs for PO/GRN ingestion, 2-way/3-way matching execution, and tolerance configuration (`POST/GET /purchase-orders`, `POST/GET /goods-receipts`, `POST /invoices/{id}/match`, `GET /invoices/{id}/match-result`, `POST /matching/tolerances`).
   6. Plan 5 Task 5: Full verification across entire test suite (54/54 tests passing, 100% green) and synchronized project documentation.
+
+### User
+> yes pls
+
+### Assistant
+- Formulated and executed **Plan 6: Approval Workflows & Exception Resolution**:
+  1. Authored implementation plan `docs/superpowers/plans/2026-11-04-plan6-workflows.md`.
+  2. Plan 6 Task 1 (`6581215`): Added `ApprovalPolicy`, `ApprovalRule`, `ApprovalRequest`, and `ApprovalStep` models with Alembic migration `0008_approval_workflows.py` enforcing Postgres RLS.
+  3. Plan 6 Task 2 (`13b130f`): Created cryptographic one-click action token generator and verifier (`app/services/workflow/tokens.py`) for email-based approvals.
+  4. Plan 6 Task 3 (`608f5ce`): Implemented multi-step approval workflow engine (`app/services/workflow/engine.py`) handling policy matching, step generation, multi-tier execution, rejection termination, and immutable audit logging (`invoice.approved`, `invoice.rejected`, `workflow.step_completed`).
+  5. Plan 6 Task 4 (`27bd08c`): Built approval REST APIs (`POST/GET /approval-policies`, `POST /invoices/{id}/submit-for-approval`, `POST /approval-steps/{id}/action`, `POST /approval-tokens/{token}/execute`, `GET /invoices/{id}/approval-status`).
+  6. Plan 6 Task 5: Full verification across entire test suite (61/61 tests passing, 100% green) and synchronized project documentation.

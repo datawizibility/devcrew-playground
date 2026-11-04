@@ -1,19 +1,17 @@
-from decimal import Decimal
-from typing import Any
 import uuid
+from decimal import Decimal
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import Invoice, Vendor
+from app.models import Invoice
 from app.models.matching import (
     GoodsReceipt,
     GoodsReceiptLine,
-    MatchRecord,
     MatchingToleranceConfig,
+    MatchRecord,
     PurchaseOrder,
-    PurchaseOrderLine,
 )
 from app.services.audit import record_audit
 from app.services.matching.engine import (
@@ -97,8 +95,7 @@ async def run_matching_pipeline(
         await session.execute(
             select(MatchingToleranceConfig).where(
                 MatchingToleranceConfig.tenant_id == tenant_id,
-                (MatchingToleranceConfig.vendor_id == po.vendor_id)
-                | (MatchingToleranceConfig.vendor_id.is_(None)),
+                (MatchingToleranceConfig.vendor_id == po.vendor_id) | (MatchingToleranceConfig.vendor_id.is_(None)),
             )
         )
     ).scalar_one_or_none()
@@ -117,15 +114,19 @@ async def run_matching_pipeline(
     grn_id: uuid.UUID | None = None
     if match_type == "3_WAY":
         grns = (
-            await session.execute(
-                select(GoodsReceipt)
-                .where(
-                    GoodsReceipt.tenant_id == tenant_id,
-                    GoodsReceipt.po_id == po.id,
+            (
+                await session.execute(
+                    select(GoodsReceipt)
+                    .where(
+                        GoodsReceipt.tenant_id == tenant_id,
+                        GoodsReceipt.po_id == po.id,
+                    )
+                    .options(selectinload(GoodsReceipt.lines))
                 )
-                .options(selectinload(GoodsReceipt.lines))
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
         all_grn_lines: list[GoodsReceiptLine] = []
         for g in grns:

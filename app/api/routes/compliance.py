@@ -65,15 +65,19 @@ async def get_invoice_compliance_results(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
 
     results = (
-        await db.execute(
-            select(ComplianceResult)
-            .where(
-                ComplianceResult.tenant_id == auth.tenant_id,
-                ComplianceResult.invoice_id == invoice_id,
+        (
+            await db.execute(
+                select(ComplianceResult)
+                .where(
+                    ComplianceResult.tenant_id == auth.tenant_id,
+                    ComplianceResult.invoice_id == invoice_id,
+                )
+                .order_by(ComplianceResult.created_at.asc())
             )
-            .order_by(ComplianceResult.created_at.asc())
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     return [ComplianceResultRead.model_validate(r) for r in results]
 
@@ -126,11 +130,15 @@ async def list_validation_rule_configs(
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> list[ValidationRuleConfigRead]:
     rules = (
-        await db.execute(
-            select(ValidationRuleConfig)
-            .where(ValidationRuleConfig.tenant_id == auth.tenant_id)
-            .order_by(ValidationRuleConfig.rule_code.asc())
+        (
+            await db.execute(
+                select(ValidationRuleConfig)
+                .where(ValidationRuleConfig.tenant_id == auth.tenant_id)
+                .order_by(ValidationRuleConfig.rule_code.asc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     return [ValidationRuleConfigRead.model_validate(r) for r in rules]

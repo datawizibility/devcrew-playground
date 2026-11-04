@@ -1,5 +1,5 @@
-from collections.abc import AsyncIterator
 import uuid
+from collections.abc import AsyncIterator
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
@@ -17,16 +17,13 @@ SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 async def get_db() -> AsyncIterator[AsyncSession]:
     """Yield a session inside an open transaction. Caller must close."""
-    async with SessionLocal() as session:
-        async with session.begin():
-            yield session
+    async with SessionLocal() as session, session.begin():
+        yield session
 
 
 async def set_tenant(session: AsyncSession, tenant_id: uuid.UUID) -> None:
     """Set app.tenant_id for Postgres RLS within the current transaction."""
-    await session.execute(
-        text("SELECT set_config('app.tenant_id', :tid, true)"), {"tid": str(tenant_id)}
-    )
+    await session.execute(text("SELECT set_config('app.tenant_id', :tid, true)"), {"tid": str(tenant_id)})
 
 
 async def _ensure_database(url: str, dbname: str) -> None:

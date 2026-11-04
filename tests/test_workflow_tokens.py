@@ -1,4 +1,5 @@
 import uuid
+
 import pytest
 
 from app.services.workflow.tokens import generate_action_token, verify_action_token

@@ -1,10 +1,8 @@
 import datetime as dt
-from typing import Any
 import uuid
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from app.models import Invoice, Vendor
 from app.models.compliance import ComplianceResult
@@ -37,13 +35,17 @@ async def post_invoice_to_erp(
     vendor = await session.get(Vendor, invoice.vendor_id) if invoice.vendor_id else None
 
     compliance_results = (
-        await session.execute(
-            select(ComplianceResult).where(
-                ComplianceResult.tenant_id == tenant_id,
-                ComplianceResult.invoice_id == invoice.id,
+        (
+            await session.execute(
+                select(ComplianceResult).where(
+                    ComplianceResult.tenant_id == tenant_id,
+                    ComplianceResult.invoice_id == invoice.id,
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     # 2. Resolve ERP Configuration
     config: ErpConfig | None = None

@@ -1,6 +1,6 @@
-from decimal import Decimal, ROUND_HALF_UP
 import re
-from typing import NamedTuple
+from decimal import ROUND_HALF_UP, Decimal
+
 from pydantic import BaseModel
 
 PAN_REGEX = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]{1}$")
@@ -128,9 +128,7 @@ def calculate_tds_deduction(
     # 1. Higher deduction if PAN is absent (Section 206AA)
     if not clean_pan or entity_type == "UNKNOWN":
         higher_rate = Decimal("20.00")
-        tds_amount = (taxable_amount * (higher_rate / Decimal("100"))).quantize(
-            Decimal("0.01"), rounding=ROUND_HALF_UP
-        )
+        tds_amount = (taxable_amount * (higher_rate / Decimal(100))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         return TdsCalculationResult(
             section_code=section_code,
             new_section_code_2025="393_206AA",
@@ -146,7 +144,7 @@ def calculate_tds_deduction(
 
     # 2. Lower deduction certificate under Section 197
     if lower_deduction_certificate and lower_deduction_rate is not None:
-        tds_amount = (taxable_amount * (lower_deduction_rate / Decimal("100"))).quantize(
+        tds_amount = (taxable_amount * (lower_deduction_rate / Decimal(100))).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
         return TdsCalculationResult(
@@ -175,9 +173,7 @@ def calculate_tds_deduction(
     else:
         rate = rate_cfg.rate_company
 
-    tds_amount = (taxable_amount * (rate / Decimal("100"))).quantize(
-        Decimal("0.01"), rounding=ROUND_HALF_UP
-    )
+    tds_amount = (taxable_amount * (rate / Decimal(100))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
     return TdsCalculationResult(
         section_code=rate_cfg.section_code,

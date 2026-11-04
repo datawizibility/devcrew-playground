@@ -1,8 +1,7 @@
 from decimal import Decimal
-import pytest
 
 from app.models.invoice import InvoiceLine
-from app.models.matching import PurchaseOrderLine, GoodsReceiptLine
+from app.models.matching import GoodsReceiptLine, PurchaseOrderLine
 from app.services.matching.engine import (
     ToleranceRule,
     perform_2way_match,

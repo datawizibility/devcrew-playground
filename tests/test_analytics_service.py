@@ -1,6 +1,6 @@
 import datetime
 from decimal import Decimal
-import uuid
+
 import pytest
 
 from app.db import SessionLocal, set_tenant
@@ -15,146 +15,144 @@ from app.services.analytics import (
 
 @pytest.mark.asyncio
 async def test_get_ap_queue_overview(test_database):
-    async with SessionLocal() as session:
-        async with session.begin():
-            tenant = Tenant(name="Analytics Corp 1")
-            session.add(tenant)
-            await session.flush()
-            await set_tenant(session, tenant.id)
+    async with SessionLocal() as session, session.begin():
+        tenant = Tenant(name="Analytics Corp 1")
+        session.add(tenant)
+        await session.flush()
+        await set_tenant(session, tenant.id)
 
-            # Invoices in different lifecycle states
-            inv1 = Invoice(
-                tenant_id=tenant.id,
-                invoice_number="INV-Q-01",
-                invoice_date=datetime.date(2026, 11, 1),
-                status="extracted",
-                is_e_invoice=True,  # touchless
-                total_amount=Decimal("10000.00"),
-                raw_metadata={},
-            )
-            inv2 = Invoice(
-                tenant_id=tenant.id,
-                invoice_number="INV-Q-02",
-                invoice_date=datetime.date(2026, 11, 2),
-                status="compliance_passed",
-                is_e_invoice=False,
-                total_amount=Decimal("20000.00"),
-                raw_metadata={"template_matched": True},  # touchless
-            )
-            inv3 = Invoice(
-                tenant_id=tenant.id,
-                invoice_number="INV-Q-03",
-                invoice_date=datetime.date(2026, 11, 3),
-                status="approved",
-                is_e_invoice=False,
-                total_amount=Decimal("30000.00"),
-                raw_metadata={},
-            )
-            inv4 = Invoice(
-                tenant_id=tenant.id,
-                invoice_number="INV-Q-04",
-                invoice_date=datetime.date(2026, 11, 4),
-                status="rejected",
-                is_e_invoice=False,
-                total_amount=Decimal("5000.00"),
-                raw_metadata={},
-            )
-            session.add_all([inv1, inv2, inv3, inv4])
-            await session.flush()
+        # Invoices in different lifecycle states
+        inv1 = Invoice(
+            tenant_id=tenant.id,
+            invoice_number="INV-Q-01",
+            invoice_date=datetime.date(2026, 11, 1),
+            status="extracted",
+            is_e_invoice=True,  # touchless
+            total_amount=Decimal("10000.00"),
+            raw_metadata={},
+        )
+        inv2 = Invoice(
+            tenant_id=tenant.id,
+            invoice_number="INV-Q-02",
+            invoice_date=datetime.date(2026, 11, 2),
+            status="compliance_passed",
+            is_e_invoice=False,
+            total_amount=Decimal("20000.00"),
+            raw_metadata={"template_matched": True},  # touchless
+        )
+        inv3 = Invoice(
+            tenant_id=tenant.id,
+            invoice_number="INV-Q-03",
+            invoice_date=datetime.date(2026, 11, 3),
+            status="approved",
+            is_e_invoice=False,
+            total_amount=Decimal("30000.00"),
+            raw_metadata={},
+        )
+        inv4 = Invoice(
+            tenant_id=tenant.id,
+            invoice_number="INV-Q-04",
+            invoice_date=datetime.date(2026, 11, 4),
+            status="rejected",
+            is_e_invoice=False,
+            total_amount=Decimal("5000.00"),
+            raw_metadata={},
+        )
+        session.add_all([inv1, inv2, inv3, inv4])
+        await session.flush()
 
-            overview = await get_ap_queue_overview(session, tenant.id)
+        overview = await get_ap_queue_overview(session, tenant.id)
 
-            assert overview.total_invoices == 4
-            assert overview.total_payable_amount == Decimal("60000.00")  # excludes rejected
-            assert overview.by_status["extracted"].count == 1
-            assert overview.by_status["extracted"].total_amount == Decimal("10000.00")
-            assert overview.by_status["compliance_passed"].count == 1
-            assert overview.by_status["approved"].count == 1
-            assert overview.by_status["rejected"].count == 1
+        assert overview.total_invoices == 4
+        assert overview.total_payable_amount == Decimal("60000.00")  # excludes rejected
+        assert overview.by_status["extracted"].count == 1
+        assert overview.by_status["extracted"].total_amount == Decimal("10000.00")
+        assert overview.by_status["compliance_passed"].count == 1
+        assert overview.by_status["approved"].count == 1
+        assert overview.by_status["rejected"].count == 1
 
-            # Touchless rate: 2 out of 4 invoices = 50.00%
-            assert overview.touchless.total_invoices == 4
-            assert overview.touchless.touchless_invoices == 2
-            assert overview.touchless.touchless_rate_pct == Decimal("50.00")
+        # Touchless rate: 2 out of 4 invoices = 50.00%
+        assert overview.touchless.total_invoices == 4
+        assert overview.touchless.touchless_invoices == 2
+        assert overview.touchless.touchless_rate_pct == Decimal("50.00")
 
 
 @pytest.mark.asyncio
 async def test_get_ap_aging_summary(test_database):
-    async with SessionLocal() as session:
-        async with session.begin():
-            tenant = Tenant(name="Aging Corp")
-            session.add(tenant)
-            await session.flush()
-            await set_tenant(session, tenant.id)
+    async with SessionLocal() as session, session.begin():
+        tenant = Tenant(name="Aging Corp")
+        session.add(tenant)
+        await session.flush()
+        await set_tenant(session, tenant.id)
 
-            as_of_date = datetime.date(2026, 11, 1)
+        as_of_date = datetime.date(2026, 11, 1)
 
-            # Bucket 0-15 days: 5 days old
-            inv1 = Invoice(
-                tenant_id=tenant.id,
-                invoice_number="INV-AGE-1",
-                invoice_date=as_of_date - datetime.timedelta(days=5),
-                status="matched",
-                total_amount=Decimal("15000.00"),
-            )
-            # Bucket 16-30 days: 20 days old
-            inv2 = Invoice(
-                tenant_id=tenant.id,
-                invoice_number="INV-AGE-2",
-                invoice_date=as_of_date - datetime.timedelta(days=20),
-                status="pending_approval",
-                total_amount=Decimal("25000.00"),
-            )
-            # Bucket 31-45 days: 35 days old
-            inv3 = Invoice(
-                tenant_id=tenant.id,
-                invoice_number="INV-AGE-3",
-                invoice_date=as_of_date - datetime.timedelta(days=35),
-                status="compliance_passed",
-                total_amount=Decimal("35000.00"),
-            )
-            # Bucket 46-60 days: 50 days old
-            inv4 = Invoice(
-                tenant_id=tenant.id,
-                invoice_number="INV-AGE-4",
-                invoice_date=as_of_date - datetime.timedelta(days=50),
-                status="extracted",
-                total_amount=Decimal("45000.00"),
-            )
-            # Bucket over 60 days: 80 days old
-            inv5 = Invoice(
-                tenant_id=tenant.id,
-                invoice_number="INV-AGE-5",
-                invoice_date=as_of_date - datetime.timedelta(days=80),
-                status="approved",
-                total_amount=Decimal("55000.00"),
-            )
-            # Rejected invoice should be excluded
-            inv_rej = Invoice(
-                tenant_id=tenant.id,
-                invoice_number="INV-AGE-REJ",
-                invoice_date=as_of_date - datetime.timedelta(days=10),
-                status="rejected",
-                total_amount=Decimal("99999.00"),
-            )
+        # Bucket 0-15 days: 5 days old
+        inv1 = Invoice(
+            tenant_id=tenant.id,
+            invoice_number="INV-AGE-1",
+            invoice_date=as_of_date - datetime.timedelta(days=5),
+            status="matched",
+            total_amount=Decimal("15000.00"),
+        )
+        # Bucket 16-30 days: 20 days old
+        inv2 = Invoice(
+            tenant_id=tenant.id,
+            invoice_number="INV-AGE-2",
+            invoice_date=as_of_date - datetime.timedelta(days=20),
+            status="pending_approval",
+            total_amount=Decimal("25000.00"),
+        )
+        # Bucket 31-45 days: 35 days old
+        inv3 = Invoice(
+            tenant_id=tenant.id,
+            invoice_number="INV-AGE-3",
+            invoice_date=as_of_date - datetime.timedelta(days=35),
+            status="compliance_passed",
+            total_amount=Decimal("35000.00"),
+        )
+        # Bucket 46-60 days: 50 days old
+        inv4 = Invoice(
+            tenant_id=tenant.id,
+            invoice_number="INV-AGE-4",
+            invoice_date=as_of_date - datetime.timedelta(days=50),
+            status="extracted",
+            total_amount=Decimal("45000.00"),
+        )
+        # Bucket over 60 days: 80 days old
+        inv5 = Invoice(
+            tenant_id=tenant.id,
+            invoice_number="INV-AGE-5",
+            invoice_date=as_of_date - datetime.timedelta(days=80),
+            status="approved",
+            total_amount=Decimal("55000.00"),
+        )
+        # Rejected invoice should be excluded
+        inv_rej = Invoice(
+            tenant_id=tenant.id,
+            invoice_number="INV-AGE-REJ",
+            invoice_date=as_of_date - datetime.timedelta(days=10),
+            status="rejected",
+            total_amount=Decimal("99999.00"),
+        )
 
-            session.add_all([inv1, inv2, inv3, inv4, inv5, inv_rej])
-            await session.flush()
+        session.add_all([inv1, inv2, inv3, inv4, inv5, inv_rej])
+        await session.flush()
 
-            aging = await get_ap_aging_summary(session, tenant.id, as_of_date=as_of_date)
+        aging = await get_ap_aging_summary(session, tenant.id, as_of_date=as_of_date)
 
-            assert aging.total_count == 5
-            assert aging.total_amount == Decimal("175000.00")
-            assert aging.buckets["0_15_days"].count == 1
-            assert aging.buckets["0_15_days"].total_amount == Decimal("15000.00")
-            assert aging.buckets["16_30_days"].count == 1
-            assert aging.buckets["16_30_days"].total_amount == Decimal("25000.00")
-            assert aging.buckets["31_45_days"].count == 1
-            assert aging.buckets["31_45_days"].total_amount == Decimal("35000.00")
-            assert aging.buckets["46_60_days"].count == 1
-            assert aging.buckets["46_60_days"].total_amount == Decimal("45000.00")
-            assert aging.buckets["over_60_days"].count == 1
-            assert aging.buckets["over_60_days"].total_amount == Decimal("55000.00")
+        assert aging.total_count == 5
+        assert aging.total_amount == Decimal("175000.00")
+        assert aging.buckets["0_15_days"].count == 1
+        assert aging.buckets["0_15_days"].total_amount == Decimal("15000.00")
+        assert aging.buckets["16_30_days"].count == 1
+        assert aging.buckets["16_30_days"].total_amount == Decimal("25000.00")
+        assert aging.buckets["31_45_days"].count == 1
+        assert aging.buckets["31_45_days"].total_amount == Decimal("35000.00")
+        assert aging.buckets["46_60_days"].count == 1
+        assert aging.buckets["46_60_days"].total_amount == Decimal("45000.00")
+        assert aging.buckets["over_60_days"].count == 1
+        assert aging.buckets["over_60_days"].total_amount == Decimal("55000.00")
 
 
 @pytest.mark.asyncio

@@ -1,12 +1,13 @@
 import datetime
 from decimal import Decimal
+
 import pytest
 
 from app.schemas.extraction import (
-    FieldConfidence,
     ExtractedHeader,
     ExtractedLineItem,
     ExtractionResult,
+    FieldConfidence,
 )
 
 
@@ -33,8 +34,8 @@ def test_extraction_result_confidence_aggregation():
     line = ExtractedLineItem(
         line_number=1,
         description=FieldConfidence(value="Steel Rod", confidence=0.90),
-        quantity=FieldConfidence(value=Decimal("10"), confidence=0.95),
-        unit_price=FieldConfidence(value=Decimal("1000"), confidence=0.95),
+        quantity=FieldConfidence(value=Decimal(10), confidence=0.95),
+        unit_price=FieldConfidence(value=Decimal(1000), confidence=0.95),
         total_amount=FieldConfidence(value=Decimal("10000.00"), confidence=0.95),
     )
     res = ExtractionResult(
@@ -46,9 +47,7 @@ def test_extraction_result_confidence_aggregation():
     assert res.is_low_confidence(threshold=0.85) is False
 
     # If any crucial field has low confidence (< threshold)
-    header_low = header.model_copy(
-        update={"total_amount": FieldConfidence(value=Decimal("11800.00"), confidence=0.60)}
-    )
+    header_low = header.model_copy(update={"total_amount": FieldConfidence(value=Decimal("11800.00"), confidence=0.60)})
     res_low = ExtractionResult(
         header=header_low,
         lines=[line],

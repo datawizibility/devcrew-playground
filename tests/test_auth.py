@@ -1,4 +1,3 @@
-import httpx
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -15,9 +14,7 @@ def test_password_hash_roundtrip():
 def test_token_roundtrip():
     import uuid
 
-    token = create_access_token(
-        tenant_id=uuid.uuid4(), user_id=uuid.uuid4(), role="admin"
-    )
+    token = create_access_token(tenant_id=uuid.uuid4(), user_id=uuid.uuid4(), role="admin")
     from app.security import decode_token
 
     claims = decode_token(token)

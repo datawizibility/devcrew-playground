@@ -1,7 +1,7 @@
 import datetime
+import uuid
 from decimal import Decimal
 from typing import Any
-import uuid
 
 from pydantic import BaseModel, ConfigDict, Field
 

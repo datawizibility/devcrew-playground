@@ -4,9 +4,11 @@ Revision ID: 0005
 Revises: 0004
 Create Date: 2026-11-04
 """
-from alembic import op
+
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB, UUID
+
+from alembic import op
 
 revision = "0005"
 down_revision = "0004"
@@ -22,7 +24,9 @@ def upgrade() -> None:
         sa.Column("vendor_id", UUID(as_uuid=True), sa.ForeignKey("vendors.id", ondelete="CASCADE"), nullable=False),
         sa.Column("template_name", sa.String(255), nullable=False, server_default="Default Layout"),
         sa.Column("layout_signature", sa.String(128), nullable=False),
-        sa.Column("sample_document_id", UUID(as_uuid=True), sa.ForeignKey("documents.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "sample_document_id", UUID(as_uuid=True), sa.ForeignKey("documents.id", ondelete="SET NULL"), nullable=True
+        ),
         sa.Column("confirmation_count", sa.Integer(), nullable=False, server_default="1"),
         sa.Column("is_trusted", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("field_rules", JSONB, nullable=False, server_default=sa.text("'{}'::jsonb")),

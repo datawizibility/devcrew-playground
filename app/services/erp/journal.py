@@ -1,11 +1,12 @@
 import datetime
+from collections.abc import Sequence
 from decimal import Decimal
-from typing import Sequence
+
 from pydantic import BaseModel, ConfigDict
 
+from app.models.compliance import ComplianceResult
 from app.models.invoice import Invoice
 from app.models.vendor import Vendor
-from app.models.compliance import ComplianceResult
 
 
 class JournalEntry(BaseModel):

@@ -1,8 +1,7 @@
 import io
 import json
-import pytest
+
 from fastapi.testclient import TestClient
-from sqlalchemy import text
 
 from app.main import app
 
@@ -10,21 +9,9 @@ client = TestClient(app)
 
 SAMPLE_IRP = {
     "Version": "1.1",
-    "DocDtls": {
-        "Typ": "INV",
-        "No": "INV-IRP-999",
-        "Dt": "20/10/2026"
-    },
-    "SellerDtls": {
-        "Gstin": "27AAPCS1234A1Z5",
-        "LglNm": "Super Steel Industries",
-        "Loc": "Mumbai"
-    },
-    "BuyerDtls": {
-        "Gstin": "29BBBBB1234B1Z2",
-        "LglNm": "Acme Manufacturing",
-        "Loc": "Bengaluru"
-    },
+    "DocDtls": {"Typ": "INV", "No": "INV-IRP-999", "Dt": "20/10/2026"},
+    "SellerDtls": {"Gstin": "27AAPCS1234A1Z5", "LglNm": "Super Steel Industries", "Loc": "Mumbai"},
+    "BuyerDtls": {"Gstin": "29BBBBB1234B1Z2", "LglNm": "Acme Manufacturing", "Loc": "Bengaluru"},
     "ItemList": [
         {
             "SlNo": "1",
@@ -37,19 +24,13 @@ SAMPLE_IRP = {
             "IgstAmt": 45000.0,
             "CgstAmt": 0.0,
             "SgstAmt": 0.0,
-            "TotItemVal": 295000.0
+            "TotItemVal": 295000.0,
         }
     ],
-    "ValDtls": {
-        "AssVal": 250000.0,
-        "CgstVal": 0.0,
-        "SgstVal": 0.0,
-        "IgstVal": 45000.0,
-        "TotInvVal": 295000.0
-    },
+    "ValDtls": {"AssVal": 250000.0, "CgstVal": 0.0, "SgstVal": 0.0, "IgstVal": 45000.0, "TotInvVal": 295000.0},
     "Irn": "a1b2c3d4e5f60123456789abcdef0123456789abcdef0123456789abcdef0123",
     "AckNo": 10987654321,
-    "AckDt": "2026-10-20 10:00:00"
+    "AckDt": "2026-10-20 10:00:00",
 }
 
 

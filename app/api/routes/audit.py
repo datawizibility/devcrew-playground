@@ -16,9 +16,7 @@ async def list_audit_events(
 ) -> list[dict]:
     if auth.role != "admin":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin role required")
-    result = await session.execute(
-        select(AuditEvent).order_by(AuditEvent.created_at.desc()).limit(limit)
-    )
+    result = await session.execute(select(AuditEvent).order_by(AuditEvent.created_at.desc()).limit(limit))
     return [
         {
             "id": str(e.id),

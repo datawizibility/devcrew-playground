@@ -1,11 +1,10 @@
 import datetime
 from decimal import Decimal
-import uuid
-import pytest
+
 from sqlalchemy import text
 
 from app.db import SessionLocal, set_tenant
-from app.models import Tenant, Vendor, Invoice
+from app.models import Invoice, Tenant, Vendor
 from app.models.erp import ErpConfig, ErpPosting
 
 
@@ -55,7 +54,7 @@ async def test_erp_models_and_rls(test_database):
                 erp_reference="VCH-2026-9999",
                 payload={"voucher_type": "Purchase", "amount": 118000.0},
                 response={"status": "CREATED", "remote_id": 9999},
-                posted_at=datetime.datetime.now(datetime.timezone.utc),
+                posted_at=datetime.datetime.now(datetime.UTC),
             )
             session.add(posting)
             await session.flush()
@@ -65,19 +64,18 @@ async def test_erp_models_and_rls(test_database):
             p_id = posting.id
 
     # Verify retrieval within tenant context
-    async with SessionLocal() as session:
-        async with session.begin():
-            await set_tenant(session, t_id)
+    async with SessionLocal() as session, session.begin():
+        await set_tenant(session, t_id)
 
-            loaded_cfg = await session.get(ErpConfig, c_id)
-            assert loaded_cfg is not None
-            assert loaded_cfg.erp_type == "TALLY_PRIME"
-            assert loaded_cfg.settings["company_name"] == "ErpModelCo Ltd"
+        loaded_cfg = await session.get(ErpConfig, c_id)
+        assert loaded_cfg is not None
+        assert loaded_cfg.erp_type == "TALLY_PRIME"
+        assert loaded_cfg.settings["company_name"] == "ErpModelCo Ltd"
 
-            loaded_post = await session.get(ErpPosting, p_id)
-            assert loaded_post is not None
-            assert loaded_post.status == "SUCCESS"
-            assert loaded_post.erp_reference == "VCH-2026-9999"
+        loaded_post = await session.get(ErpPosting, p_id)
+        assert loaded_post is not None
+        assert loaded_post.status == "SUCCESS"
+        assert loaded_post.erp_reference == "VCH-2026-9999"
 
     # Verify RLS prevents access without tenant context
     async with SessionLocal() as session:

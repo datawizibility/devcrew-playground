@@ -1,7 +1,6 @@
 import datetime
-from decimal import Decimal
-from typing import Any
 import uuid
+from decimal import Decimal
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.dialects.postgresql import UUID

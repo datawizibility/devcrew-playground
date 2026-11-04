@@ -295,9 +295,7 @@ async def get_db() -> AsyncIterator[AsyncSession]:
 
 async def set_tenant(session: AsyncSession, tenant_id: uuid.UUID) -> None:
     """Set app.tenant_id for Postgres RLS within the current transaction."""
-    await session.execute(
-        text("SET LOCAL app.tenant_id = :tid"), {"tid": str(tenant_id)}
-    )
+    await session.execute(text("SET LOCAL app.tenant_id = :tid"), {"tid": str(tenant_id)})
 
 
 async def _ensure_database(url: str, dbname: str) -> None:
@@ -542,18 +540,14 @@ class Base(DeclarativeBase):
 class TenantMixin:
     __abstract__ = True
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("tenants.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 ```
 
 - [ ] **Step 2: Write `app/models/tenant.py`**
@@ -572,13 +566,9 @@ from app.models.base import Base
 class Tenant(Base):
     __tablename__ = "tenants"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 ```
 
 - [ ] **Step 3: Write `app/models/user.py`**
@@ -695,6 +685,7 @@ Note: `command.upgrade` is synchronous and uses the sync URL. Because `alembic/e
 import subprocess
 import sys
 
+
 @pytest.fixture(scope="session", autouse=True)
 async def applied_migrations(test_database):
     env = {"DATABASE_URL": settings.database_url_test, "PATH": __import__("os").environ["PATH"]}
@@ -718,6 +709,7 @@ Revision ID: 0001
 Revises:
 Create Date: 2026-11-02
 """
+
 from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID
@@ -765,8 +757,7 @@ def upgrade() -> None:
     op.execute("ALTER TABLE users ENABLE ROW LEVEL SECURITY")
     op.execute("ALTER TABLE users FORCE ROW LEVEL SECURITY")
     op.execute(
-        "CREATE POLICY tenant_isolation ON users USING "
-        "(tenant_id = current_setting('app.tenant_id', true)::uuid)"
+        "CREATE POLICY tenant_isolation ON users USING (tenant_id = current_setting('app.tenant_id', true)::uuid)"
     )
     op.execute("GRANT USAGE ON SCHEMA public TO smartap_app")
     op.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO smartap_app")
@@ -833,9 +824,7 @@ def test_password_hash_roundtrip():
 def test_token_roundtrip():
     import uuid
 
-    token = create_access_token(
-        tenant_id=uuid.uuid4(), user_id=uuid.uuid4(), role="admin"
-    )
+    token = create_access_token(tenant_id=uuid.uuid4(), user_id=uuid.uuid4(), role="admin")
     from app.security import decode_token
 
     claims = decode_token(token)
@@ -1052,9 +1041,7 @@ async def login(payload: LoginRequest, session: AsyncSession = Depends(get_db)) 
     from app.db import set_tenant
 
     await set_tenant(session, payload.tenant_id)
-    result = await session.execute(
-        select(User).where(User.email == payload.email, User.is_active.is_(True))
-    )
+    result = await session.execute(select(User).where(User.email == payload.email, User.is_active.is_(True)))
     user = result.scalar_one_or_none()
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
@@ -1224,6 +1211,7 @@ Revision ID: 0002
 Revises: 0001
 Create Date: 2026-11-02
 """
+
 from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID
@@ -1253,8 +1241,7 @@ def upgrade() -> None:
     op.execute("ALTER TABLE vendors ENABLE ROW LEVEL SECURITY")
     op.execute("ALTER TABLE vendors FORCE ROW LEVEL SECURITY")
     op.execute(
-        "CREATE POLICY tenant_isolation ON vendors USING "
-        "(tenant_id = current_setting('app.tenant_id', true)::uuid)"
+        "CREATE POLICY tenant_isolation ON vendors USING (tenant_id = current_setting('app.tenant_id', true)::uuid)"
     )
 
 
@@ -1325,9 +1312,7 @@ async def list_vendors(
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_tenant_db),
 ) -> list[Vendor]:
-    result = await session.execute(
-        select(Vendor).where(Vendor.is_active.is_(True)).order_by(Vendor.legal_name)
-    )
+    result = await session.execute(select(Vendor).where(Vendor.is_active.is_(True)).order_by(Vendor.legal_name))
     return list(result.scalars().all())
 
 
@@ -1446,9 +1431,7 @@ def test_audit_events_recorded_and_immutable(test_database):
             async with session.begin():
                 await set_tenant(session, __import__("uuid").UUID(body["tenant_id"]))
                 with pytest.raises(Exception):
-                    await session.execute(
-                        text("UPDATE audit_events SET action = 'tampered'")
-                    )
+                    await session.execute(text("UPDATE audit_events SET action = 'tampered'"))
 
     import asyncio
 
@@ -1511,9 +1494,7 @@ from app.models.base import Base
 class AuditEvent(Base):
     __tablename__ = "audit_events"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("tenants.id", ondelete="CASCADE"),
@@ -1525,9 +1506,7 @@ class AuditEvent(Base):
     entity_type: Mapped[str] = mapped_column(String(100), nullable=False)
     entity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 ```
 
 Update `app/models/__init__.py` to export `AuditEvent`.
@@ -1543,6 +1522,7 @@ Create Date: 2026-11-02
 
 Retention: 7 years per spec. No purge job in this plan.
 """
+
 from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -1683,9 +1663,7 @@ async def list_audit_events(
 ) -> list[dict]:
     if auth.role != "admin":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin role required")
-    result = await session.execute(
-        select(AuditEvent).order_by(AuditEvent.created_at.desc()).limit(limit)
-    )
+    result = await session.execute(select(AuditEvent).order_by(AuditEvent.created_at.desc()).limit(limit))
     return [
         {
             "id": str(e.id),

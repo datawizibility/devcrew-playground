@@ -1,6 +1,5 @@
 import datetime
-from decimal import Decimal
-import uuid
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 
@@ -14,9 +13,7 @@ async def test_complete_ap_lifecycle_e2e(test_database):
     Intake -> Compliance Gate -> 3-Way Matching -> Multi-Tier Approval (Tokenized)
     -> ERP Posting (Tally XML) -> Dashboards & Aging -> GSTR-2B ITC Reconciliation -> Audit Trail.
     """
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # =====================================================================
         # 1. Tenant Bootstrap & Authentication
         # =====================================================================
@@ -28,7 +25,7 @@ async def test_complete_ap_lifecycle_e2e(test_database):
         resp = await client.post("/tenants/bootstrap", json=bootstrap_payload)
         assert resp.status_code == 201, resp.text
         boot_data = resp.json()
-        tenant_id = boot_data["tenant_id"]
+        assert boot_data["tenant_id"] is not None
         admin_token = boot_data["access_token"]
         headers = {"Authorization": f"Bearer {admin_token}"}
 
@@ -38,7 +35,7 @@ async def test_complete_ap_lifecycle_e2e(test_database):
         vendor_payload = {
             "legal_name": "Kirloskar Spares & Tools Pvt Ltd",
             "gstin": "27AAPFU0939F1ZV",  # Valid Maharashtra Luhn-36 GSTIN
-            "pan": "AAPFU0939F",         # Company PAN (4th char 'C' or 'F')
+            "pan": "AAPFU0939F",  # Company PAN (4th char 'C' or 'F')
             "udyam_number": "UDYAM-MH-01-0099887",
             "is_msme": True,
             "email": "billing@kirloskarspares.test",

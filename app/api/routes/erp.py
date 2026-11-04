@@ -55,12 +55,14 @@ async def list_erp_configs(
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> list[ErpConfigRead]:
     configs = (
-        await db.execute(
-            select(ErpConfig)
-            .where(ErpConfig.tenant_id == auth.tenant_id)
-            .order_by(ErpConfig.created_at.desc())
+        (
+            await db.execute(
+                select(ErpConfig).where(ErpConfig.tenant_id == auth.tenant_id).order_by(ErpConfig.created_at.desc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [ErpConfigRead.model_validate(c) for c in configs]
 
 
@@ -83,13 +85,17 @@ async def preview_journal_voucher(
     vendor = await db.get(Vendor, invoice.vendor_id) if invoice.vendor_id else None
 
     compliance_results = (
-        await db.execute(
-            select(ComplianceResult).where(
-                ComplianceResult.tenant_id == auth.tenant_id,
-                ComplianceResult.invoice_id == invoice.id,
+        (
+            await db.execute(
+                select(ComplianceResult).where(
+                    ComplianceResult.tenant_id == auth.tenant_id,
+                    ComplianceResult.invoice_id == invoice.id,
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     jv = generate_journal_voucher(invoice, vendor, compliance_results)  # type: ignore
     return JournalVoucherPreview.model_validate(jv)
@@ -130,15 +136,19 @@ async def get_erp_posting(
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> ErpPostingRead:
     posting = (
-        await db.execute(
-            select(ErpPosting)
-            .where(
-                ErpPosting.tenant_id == auth.tenant_id,
-                ErpPosting.invoice_id == invoice_id,
+        (
+            await db.execute(
+                select(ErpPosting)
+                .where(
+                    ErpPosting.tenant_id == auth.tenant_id,
+                    ErpPosting.invoice_id == invoice_id,
+                )
+                .order_by(ErpPosting.created_at.desc())
             )
-            .order_by(ErpPosting.created_at.desc())
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
 
     if not posting:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No ERP posting record found for invoice")

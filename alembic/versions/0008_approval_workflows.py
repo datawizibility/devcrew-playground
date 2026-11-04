@@ -4,9 +4,11 @@ Revision ID: 0008
 Revises: 0007
 Create Date: 2026-11-04
 """
-from alembic import op
+
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID
+
+from alembic import op
 
 revision = "0008"
 down_revision = "0007"
@@ -44,10 +46,14 @@ def upgrade() -> None:
         "approval_rules",
         sa.Column("id", UUID(as_uuid=True), primary_key=True),
         sa.Column("tenant_id", UUID(as_uuid=True), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("policy_id", UUID(as_uuid=True), sa.ForeignKey("approval_policies.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "policy_id", UUID(as_uuid=True), sa.ForeignKey("approval_policies.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("step_number", sa.Integer(), nullable=False),
         sa.Column("approver_role", sa.String(30), nullable=False, server_default="approver"),
-        sa.Column("approver_user_id", UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "approver_user_id", UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        ),
         sa.Column("name", sa.String(100), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
@@ -69,7 +75,9 @@ def upgrade() -> None:
         sa.Column("id", UUID(as_uuid=True), primary_key=True),
         sa.Column("tenant_id", UUID(as_uuid=True), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
         sa.Column("invoice_id", UUID(as_uuid=True), sa.ForeignKey("invoices.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("policy_id", UUID(as_uuid=True), sa.ForeignKey("approval_policies.id", ondelete="RESTRICT"), nullable=False),
+        sa.Column(
+            "policy_id", UUID(as_uuid=True), sa.ForeignKey("approval_policies.id", ondelete="RESTRICT"), nullable=False
+        ),
         sa.Column("status", sa.String(30), nullable=False, server_default="PENDING"),
         sa.Column("current_step_number", sa.Integer(), nullable=False, server_default="1"),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
@@ -92,12 +100,18 @@ def upgrade() -> None:
         "approval_steps",
         sa.Column("id", UUID(as_uuid=True), primary_key=True),
         sa.Column("tenant_id", UUID(as_uuid=True), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("request_id", UUID(as_uuid=True), sa.ForeignKey("approval_requests.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "request_id", UUID(as_uuid=True), sa.ForeignKey("approval_requests.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("step_number", sa.Integer(), nullable=False),
         sa.Column("approver_role", sa.String(30), nullable=False, server_default="approver"),
-        sa.Column("approver_user_id", UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "approver_user_id", UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        ),
         sa.Column("status", sa.String(30), nullable=False, server_default="PENDING"),
-        sa.Column("decision_by_user_id", UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "decision_by_user_id", UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+        ),
         sa.Column("decision_notes", sa.Text(), nullable=True),
         sa.Column("decided_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("action_token", sa.String(500), nullable=False),

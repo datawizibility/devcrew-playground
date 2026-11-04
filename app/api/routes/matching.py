@@ -11,8 +11,8 @@ from app.models import Invoice
 from app.models.matching import (
     GoodsReceipt,
     GoodsReceiptLine,
-    MatchRecord,
     MatchingToleranceConfig,
+    MatchRecord,
     PurchaseOrder,
     PurchaseOrderLine,
 )
@@ -81,13 +81,17 @@ async def list_purchase_orders(
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> list[PurchaseOrderRead]:
     pos = (
-        await db.execute(
-            select(PurchaseOrder)
-            .where(PurchaseOrder.tenant_id == auth.tenant_id)
-            .options(selectinload(PurchaseOrder.lines))
-            .order_by(PurchaseOrder.created_at.desc())
+        (
+            await db.execute(
+                select(PurchaseOrder)
+                .where(PurchaseOrder.tenant_id == auth.tenant_id)
+                .options(selectinload(PurchaseOrder.lines))
+                .order_by(PurchaseOrder.created_at.desc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [PurchaseOrderRead.model_validate(p) for p in pos]
 
 
@@ -138,13 +142,17 @@ async def list_goods_receipts(
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> list[GoodsReceiptRead]:
     grns = (
-        await db.execute(
-            select(GoodsReceipt)
-            .where(GoodsReceipt.tenant_id == auth.tenant_id)
-            .options(selectinload(GoodsReceipt.lines))
-            .order_by(GoodsReceipt.created_at.desc())
+        (
+            await db.execute(
+                select(GoodsReceipt)
+                .where(GoodsReceipt.tenant_id == auth.tenant_id)
+                .options(selectinload(GoodsReceipt.lines))
+                .order_by(GoodsReceipt.created_at.desc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [GoodsReceiptRead.model_validate(g) for g in grns]
 
 

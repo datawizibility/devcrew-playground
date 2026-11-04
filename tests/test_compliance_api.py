@@ -1,77 +1,76 @@
 import datetime
 from decimal import Decimal
-import uuid
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.db import SessionLocal, set_tenant
 from app.main import app
-from app.models import Tenant, User, Vendor, Invoice, InvoiceLine
+from app.models import Invoice, InvoiceLine, Tenant, User, Vendor
 from app.security import create_access_token, hash_password
 
 
 @pytest.fixture
 async def compliance_test_setup(test_database):
-    async with SessionLocal() as session:
-        async with session.begin():
-            tenant = Tenant(name="ComplianceApiCo")
-            session.add(tenant)
-            await session.flush()
-            await set_tenant(session, tenant.id)
+    async with SessionLocal() as session, session.begin():
+        tenant = Tenant(name="ComplianceApiCo")
+        session.add(tenant)
+        await session.flush()
+        await set_tenant(session, tenant.id)
 
-            user = User(
-                tenant_id=tenant.id,
-                email="finops@complianceapi.test",
-                password_hash=hash_password("ComplianceSecret123!"),
-                role="admin",
-            )
-            session.add(user)
+        user = User(
+            tenant_id=tenant.id,
+            email="finops@complianceapi.test",
+            password_hash=hash_password("ComplianceSecret123!"),
+            role="admin",
+        )
+        session.add(user)
 
-            vendor = Vendor(
-                tenant_id=tenant.id,
-                legal_name="Verified Supplier Ltd",
-                gstin="27AAPFU0939F1ZV",
-                pan="AAAPA1234F",
-                is_msme=True,
-                udyam_number="UDYAM-MH-01-0004567",
-            )
-            session.add(vendor)
-            await session.flush()
+        vendor = Vendor(
+            tenant_id=tenant.id,
+            legal_name="Verified Supplier Ltd",
+            gstin="27AAPFU0939F1ZV",
+            pan="AAAPA1234F",
+            is_msme=True,
+            udyam_number="UDYAM-MH-01-0004567",
+        )
+        session.add(vendor)
+        await session.flush()
 
-            invoice = Invoice(
-                tenant_id=tenant.id,
-                vendor_id=vendor.id,
-                invoice_number="INV-API-COMP-01",
-                invoice_date=datetime.date.today(),
-                status="extracted",
-                is_e_invoice=False,
-                taxable_amount=Decimal("50000.00"),
-                tax_amount=Decimal("9000.00"),
-                total_amount=Decimal("59000.00"),
-                raw_metadata={"recipient_gstin": "27AABCR1234A1Z1"},
-            )
-            session.add(invoice)
-            await session.flush()
+        invoice = Invoice(
+            tenant_id=tenant.id,
+            vendor_id=vendor.id,
+            invoice_number="INV-API-COMP-01",
+            invoice_date=datetime.date.today(),
+            status="extracted",
+            is_e_invoice=False,
+            taxable_amount=Decimal("50000.00"),
+            tax_amount=Decimal("9000.00"),
+            total_amount=Decimal("59000.00"),
+            raw_metadata={"recipient_gstin": "27AABCR1234A1Z1"},
+        )
+        session.add(invoice)
+        await session.flush()
 
-            line = InvoiceLine(
-                tenant_id=tenant.id,
-                invoice_id=invoice.id,
-                line_number=1,
-                item_description="Cloud Security Audit",
-                hsn_code="998313",
-                taxable_amount=Decimal("50000.00"),
-                tax_rate=Decimal("18.00"),
-                cgst_amount=Decimal("4500.00"),
-                sgst_amount=Decimal("4500.00"),
-                igst_amount=Decimal("0.00"),
-                total_amount=Decimal("59000.00"),
-            )
-            session.add(line)
-            await session.flush()
+        line = InvoiceLine(
+            tenant_id=tenant.id,
+            invoice_id=invoice.id,
+            line_number=1,
+            item_description="Cloud Security Audit",
+            hsn_code="998313",
+            taxable_amount=Decimal("50000.00"),
+            tax_rate=Decimal("18.00"),
+            cgst_amount=Decimal("4500.00"),
+            sgst_amount=Decimal("4500.00"),
+            igst_amount=Decimal("0.00"),
+            total_amount=Decimal("59000.00"),
+        )
+        session.add(line)
+        await session.flush()
 
-            t_id = tenant.id
-            u_id = user.id
-            inv_id = invoice.id
+        t_id = tenant.id
+        u_id = user.id
+        inv_id = invoice.id
 
     token = create_access_token(tenant_id=t_id, user_id=u_id, role="admin")
     return {
@@ -87,9 +86,7 @@ async def test_compliance_api_check_and_results(compliance_test_setup):
     inv_id = compliance_test_setup["invoice_id"]
     headers = {"Authorization": f"Bearer {token}"}
 
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as ac:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         # 1. Trigger compliance check
         resp = await ac.post(f"/invoices/{inv_id}/check-compliance", headers=headers)
         assert resp.status_code == 200, resp.text
@@ -114,9 +111,7 @@ async def test_compliance_api_rules_management(compliance_test_setup):
     token = compliance_test_setup["token"]
     headers = {"Authorization": f"Bearer {token}"}
 
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as ac:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         # Create/Update custom rule config
         payload = {
             "rule_code": "MSME_43BH",

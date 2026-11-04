@@ -1,15 +1,13 @@
 import datetime
 from decimal import Decimal
-import pytest
 
 from app.services.compliance.msme import (
     calculate_msme_due_date,
     evaluate_msme_status,
 )
 from app.services.compliance.tds import (
-    determine_entity_type_from_pan,
     calculate_tds_deduction,
-    TdsRateConfig,
+    determine_entity_type_from_pan,
 )
 
 

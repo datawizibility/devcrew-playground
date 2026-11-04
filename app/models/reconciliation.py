@@ -1,7 +1,7 @@
 import datetime
+import uuid
 from decimal import Decimal
 from typing import Any
-import uuid
 
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Numeric, String
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -43,7 +43,7 @@ class ReconciliationRecord(TenantMixin):
     tax_difference: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, default=Decimal("0.00"))
     itc_eligible: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     reconciled_at: Mapped[datetime.datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=lambda: datetime.datetime.now(datetime.timezone.utc)
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.datetime.now(datetime.UTC)
     )
     details: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
 

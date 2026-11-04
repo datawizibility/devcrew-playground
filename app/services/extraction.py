@@ -1,11 +1,9 @@
 import uuid
-from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.document import Document
 from app.models.invoice import Invoice, InvoiceLine
 from app.models.template import VendorTemplate
 from app.models.vendor import Vendor

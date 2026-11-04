@@ -29,3 +29,13 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+ignore = ["B008", "DTZ011", "SIM117", "BLE001", "S110", "DTZ007", "UP046"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/models/*.py" = ["F821"]
+"tests/*.py" = ["ASYNC221", "B017"]

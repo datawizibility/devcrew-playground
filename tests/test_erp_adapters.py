@@ -1,19 +1,20 @@
 import datetime
 from decimal import Decimal
+
 import pytest
 
-from app.models.invoice import Invoice, InvoiceLine
-from app.models.vendor import Vendor
 from app.models.compliance import ComplianceResult
 from app.models.erp import ErpConfig
-from app.services.erp.journal import generate_journal_voucher
+from app.models.invoice import Invoice, InvoiceLine
+from app.models.vendor import Vendor
 from app.services.erp.adapters import (
-    GenericJsonAdapter,
     GenericCsvAdapter,
-    TallyPrimeAdapter,
+    GenericJsonAdapter,
     SapBusinessOneAdapter,
+    TallyPrimeAdapter,
     get_erp_adapter,
 )
+from app.services.erp.journal import generate_journal_voucher
 
 
 @pytest.fixture
@@ -46,7 +47,7 @@ def sample_invoice_and_vendor():
 
 def test_generate_journal_voucher_balances_cleanly(sample_invoice_and_vendor):
     invoice, vendor = sample_invoice_and_vendor
-    
+
     # 2% TDS under 194C on 100k = ₹2,000 TDS, ₹1,16,000 Net to Vendor
     comp_results = [
         ComplianceResult(

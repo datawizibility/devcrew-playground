@@ -1,7 +1,6 @@
 import datetime
-from decimal import Decimal
-from typing import Any
 import uuid
+from decimal import Decimal
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,7 +11,6 @@ from app.services.audit import record_audit
 from app.services.compliance.gstn import (
     GSTNClient,
     MockGSTNClient,
-    get_state_from_gstin,
     is_valid_gstin_checksum,
     validate_gstin_format,
     verify_gst_tax_type,
@@ -50,10 +48,10 @@ async def run_compliance_gate(
 
     # Load custom tenant rule configurations
     rule_cfgs = (
-        await session.execute(
-            select(ValidationRuleConfig).where(ValidationRuleConfig.tenant_id == tenant_id)
-        )
-    ).scalars().all()
+        (await session.execute(select(ValidationRuleConfig).where(ValidationRuleConfig.tenant_id == tenant_id)))
+        .scalars()
+        .all()
+    )
     cfg_map = {r.rule_code: r for r in rule_cfgs}
 
     # Delete existing compliance results for clean idempotent rerun
@@ -299,9 +297,7 @@ async def run_compliance_gate(
     await session.flush()
 
     # Determine gate pass/fail outcome
-    has_blocker_failure = any(
-        r.status == "FAIL" and r.severity == "BLOCK" for r in results
-    )
+    has_blocker_failure = any(r.status == "FAIL" and r.severity == "BLOCK" for r in results)
 
     if has_blocker_failure:
         invoice.status = "compliance_failed"

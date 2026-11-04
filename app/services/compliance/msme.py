@@ -1,4 +1,5 @@
 import datetime
+
 from pydantic import BaseModel
 
 
@@ -61,9 +62,7 @@ def evaluate_msme_status(
             f"Due date was {due_date.isoformat()}. Tax deduction will be disallowed for this financial year if unpaid."
         )
     elif is_warning:
-        message = (
-            f"MSME Section 43B(h) payment warning: Only {days_remaining} days remaining before due date {due_date.isoformat()}."
-        )
+        message = f"MSME Section 43B(h) payment warning: Only {days_remaining} days remaining before due date {due_date.isoformat()}."
     else:
         message = (
             f"MSME payment within statutory limits. Due on {due_date.isoformat()} ({days_remaining} days remaining)."

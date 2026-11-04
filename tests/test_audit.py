@@ -26,8 +26,10 @@ async def test_audit_events_recorded_and_immutable(test_database):
     assert any(e["action"] == "vendor.created" for e in events)
 
     import uuid as uuid_mod
-    from app.db import SessionLocal, set_tenant
+
     from sqlalchemy import text as sa_text
+
+    from app.db import SessionLocal, set_tenant
 
     with pytest.raises(Exception):
         async with SessionLocal() as session:

@@ -1,61 +1,59 @@
-import datetime
 from decimal import Decimal
-import uuid
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.db import SessionLocal, set_tenant
 from app.main import app
-from app.models import Tenant, User, Vendor, Invoice
+from app.models import Invoice, Tenant, User, Vendor
 from app.security import create_access_token, hash_password
 
 
 @pytest.fixture
 async def workflow_api_setup(test_database):
-    async with SessionLocal() as session:
-        async with session.begin():
-            tenant = Tenant(name="WorkflowApiCo")
-            session.add(tenant)
-            await session.flush()
-            await set_tenant(session, tenant.id)
+    async with SessionLocal() as session, session.begin():
+        tenant = Tenant(name="WorkflowApiCo")
+        session.add(tenant)
+        await session.flush()
+        await set_tenant(session, tenant.id)
 
-            ap_user = User(
-                tenant_id=tenant.id,
-                email="ap@workflowapi.test",
-                password_hash=hash_password("APPass123!"),
-                role="ap_team",
-            )
-            approver_user = User(
-                tenant_id=tenant.id,
-                email="head@workflowapi.test",
-                password_hash=hash_password("ApproverPass123!"),
-                role="approver",
-            )
-            session.add_all([ap_user, approver_user])
-            await session.flush()
+        ap_user = User(
+            tenant_id=tenant.id,
+            email="ap@workflowapi.test",
+            password_hash=hash_password("APPass123!"),
+            role="ap_team",
+        )
+        approver_user = User(
+            tenant_id=tenant.id,
+            email="head@workflowapi.test",
+            password_hash=hash_password("ApproverPass123!"),
+            role="approver",
+        )
+        session.add_all([ap_user, approver_user])
+        await session.flush()
 
-            vendor = Vendor(
-                tenant_id=tenant.id,
-                legal_name="Reliable Industrial Corp",
-                gstin="27AAPCS1234A1Z5",
-            )
-            session.add(vendor)
-            await session.flush()
+        vendor = Vendor(
+            tenant_id=tenant.id,
+            legal_name="Reliable Industrial Corp",
+            gstin="27AAPCS1234A1Z5",
+        )
+        session.add(vendor)
+        await session.flush()
 
-            invoice = Invoice(
-                tenant_id=tenant.id,
-                vendor_id=vendor.id,
-                invoice_number="INV-API-WF-001",
-                total_amount=Decimal("85000.00"),
-                status="matched",
-            )
-            session.add(invoice)
-            await session.flush()
+        invoice = Invoice(
+            tenant_id=tenant.id,
+            vendor_id=vendor.id,
+            invoice_number="INV-API-WF-001",
+            total_amount=Decimal("85000.00"),
+            status="matched",
+        )
+        session.add(invoice)
+        await session.flush()
 
-            t_id = tenant.id
-            ap_id = ap_user.id
-            appr_id = approver_user.id
-            inv_id = invoice.id
+        t_id = tenant.id
+        ap_id = ap_user.id
+        appr_id = approver_user.id
+        inv_id = invoice.id
 
     token_ap = create_access_token(tenant_id=t_id, user_id=ap_id, role="ap_team")
     token_appr = create_access_token(tenant_id=t_id, user_id=appr_id, role="approver")
@@ -77,9 +75,7 @@ async def test_workflow_api_end_to_end(workflow_api_setup):
     headers_ap = {"Authorization": f"Bearer {token_ap}"}
     headers_appr = {"Authorization": f"Bearer {token_appr}"}
 
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as ac:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         # 1. Create Approval Policy
         policy_payload = {
             "name": "Standard OpEx Policy",

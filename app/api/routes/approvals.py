@@ -9,7 +9,11 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import AuthContext, get_current_user, get_tenant_db
 from app.db import get_db, set_tenant
 from app.models import Invoice
-from app.models.workflow import ApprovalPolicy, ApprovalRequest, ApprovalRule, ApprovalStep
+from app.models.workflow import (
+    ApprovalPolicy,
+    ApprovalRequest,
+    ApprovalRule,
+)
 from app.schemas.workflow import (
     ApprovalPolicyCreate,
     ApprovalPolicyRead,
@@ -18,7 +22,10 @@ from app.schemas.workflow import (
     StepActionRequest,
     TokenActionResponse,
 )
-from app.services.workflow.engine import execute_step_action, submit_invoice_for_approval
+from app.services.workflow.engine import (
+    execute_step_action,
+    submit_invoice_for_approval,
+)
 from app.services.workflow.tokens import verify_action_token
 
 router = APIRouter(tags=["approvals"])
@@ -69,13 +76,17 @@ async def list_approval_policies(
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> list[ApprovalPolicyRead]:
     policies = (
-        await db.execute(
-            select(ApprovalPolicy)
-            .where(ApprovalPolicy.tenant_id == auth.tenant_id)
-            .options(selectinload(ApprovalPolicy.rules))
-            .order_by(ApprovalPolicy.priority.desc(), ApprovalPolicy.created_at.desc())
+        (
+            await db.execute(
+                select(ApprovalPolicy)
+                .where(ApprovalPolicy.tenant_id == auth.tenant_id)
+                .options(selectinload(ApprovalPolicy.rules))
+                .order_by(ApprovalPolicy.priority.desc(), ApprovalPolicy.created_at.desc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [ApprovalPolicyRead.model_validate(p) for p in policies]
 
 

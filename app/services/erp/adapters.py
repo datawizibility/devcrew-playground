@@ -1,14 +1,15 @@
 import csv
 import io
 import uuid
-from decimal import Decimal
-from typing import Any, Protocol, Sequence
+from collections.abc import Sequence
+from typing import Any, Protocol
+
 from pydantic import BaseModel, ConfigDict
 
-from app.models.invoice import Invoice
-from app.models.vendor import Vendor
 from app.models.compliance import ComplianceResult
 from app.models.erp import ErpConfig
+from app.models.invoice import Invoice
+from app.models.vendor import Vendor
 from app.services.erp.journal import generate_journal_voucher
 
 
@@ -29,8 +30,7 @@ class BaseErpAdapter(Protocol):
         vendor: Vendor,
         config: ErpConfig,
         compliance_results: Sequence[ComplianceResult] | None = None,
-    ) -> ErpPostingResult:
-        ...
+    ) -> ErpPostingResult: ...
 
 
 class GenericJsonAdapter:
@@ -88,15 +88,17 @@ class GenericCsvAdapter:
         writer.writerow(["VoucherDate", "InvoiceNumber", "VendorName", "VendorGSTIN", "LedgerName", "Debit", "Credit"])
 
         for e in jv.entries:
-            writer.writerow([
-                jv.voucher_date.isoformat(),
-                jv.reference_number,
-                jv.vendor_name,
-                vendor.gstin if vendor else "",
-                e.ledger_name,
-                str(e.amount) if e.entry_type == "DEBIT" else "0.00",
-                str(e.amount) if e.entry_type == "CREDIT" else "0.00",
-            ])
+            writer.writerow(
+                [
+                    jv.voucher_date.isoformat(),
+                    jv.reference_number,
+                    jv.vendor_name,
+                    vendor.gstin if vendor else "",
+                    e.ledger_name,
+                    str(e.amount) if e.entry_type == "DEBIT" else "0.00",
+                    str(e.amount) if e.entry_type == "CREDIT" else "0.00",
+                ]
+            )
 
         payload = {
             "erp_type": "GENERIC_CSV",
@@ -126,42 +128,46 @@ class TallyPrimeAdapter:
 
         # Generate XML matching Tally Prime XML specification
         xml_lines = [
-            '<ENVELOPE>',
-            '  <HEADER>',
-            '    <TALLYREQUEST>Import Data</TALLYREQUEST>',
-            '  </HEADER>',
-            '  <BODY>',
-            '    <IMPORTDATA>',
-            f'      <REQUESTDESC><STATICVARIABLES><SVCURRENTCOMPANY>{company}</SVCURRENTCOMPANY></STATICVARIABLES></REQUESTDESC>',
-            '      <REQUESTDATA>',
+            "<ENVELOPE>",
+            "  <HEADER>",
+            "    <TALLYREQUEST>Import Data</TALLYREQUEST>",
+            "  </HEADER>",
+            "  <BODY>",
+            "    <IMPORTDATA>",
+            f"      <REQUESTDESC><STATICVARIABLES><SVCURRENTCOMPANY>{company}</SVCURRENTCOMPANY></STATICVARIABLES></REQUESTDESC>",
+            "      <REQUESTDATA>",
             '        <TALLYMESSAGE xmlns:UDF="TallyUDF">',
-            f'          <VOUCHER VCHTYPE="Purchase" ACTION="Create" OBJVIEW="Accounting Voucher View">',
-            f'            <DATE>{jv.voucher_date.strftime("%Y%m%d")}</DATE>',
-            f'            <VOUCHERTYPENAME>Purchase</VOUCHERTYPENAME>',
-            f'            <REFERENCE>{jv.reference_number}</REFERENCE>',
-            f'            <PARTYLEDGERNAME>{jv.vendor_name}</PARTYLEDGERNAME>',
+            '          <VOUCHER VCHTYPE="Purchase" ACTION="Create" OBJVIEW="Accounting Voucher View">',
+            f"            <DATE>{jv.voucher_date.strftime('%Y%m%d')}</DATE>",
+            "            <VOUCHERTYPENAME>Purchase</VOUCHERTYPENAME>",
+            f"            <REFERENCE>{jv.reference_number}</REFERENCE>",
+            f"            <PARTYLEDGERNAME>{jv.vendor_name}</PARTYLEDGERNAME>",
         ]
 
         for e in jv.entries:
             # In Tally XML, negative amount represents Debit, positive represents Credit
             is_debit = "Yes" if e.entry_type == "DEBIT" else "No"
             amt_sign = f"-{e.amount}" if e.entry_type == "DEBIT" else str(e.amount)
-            xml_lines.extend([
-                '            <ALLLEDGERENTRIES.LIST>',
-                f'              <LEDGERNAME>{e.ledger_name}</LEDGERNAME>',
-                f'              <ISDEEMEDPOSITIVE>{is_debit}</ISDEEMEDPOSITIVE>',
-                f'              <AMOUNT>{amt_sign}</AMOUNT>',
-                '            </ALLLEDGERENTRIES.LIST>',
-            ])
+            xml_lines.extend(
+                [
+                    "            <ALLLEDGERENTRIES.LIST>",
+                    f"              <LEDGERNAME>{e.ledger_name}</LEDGERNAME>",
+                    f"              <ISDEEMEDPOSITIVE>{is_debit}</ISDEEMEDPOSITIVE>",
+                    f"              <AMOUNT>{amt_sign}</AMOUNT>",
+                    "            </ALLLEDGERENTRIES.LIST>",
+                ]
+            )
 
-        xml_lines.extend([
-            '          </VOUCHER>',
-            '        </TALLYMESSAGE>',
-            '      </REQUESTDATA>',
-            '    </IMPORTDATA>',
-            '  </BODY>',
-            '</ENVELOPE>',
-        ])
+        xml_lines.extend(
+            [
+                "          </VOUCHER>",
+                "        </TALLYMESSAGE>",
+                "      </REQUESTDATA>",
+                "    </IMPORTDATA>",
+                "  </BODY>",
+                "</ENVELOPE>",
+            ]
+        )
         tally_xml = "\n".join(xml_lines)
 
         payload = {
@@ -193,14 +199,16 @@ class SapBusinessOneAdapter:
 
         doc_lines = []
         for line in invoice.lines:
-            doc_lines.append({
-                "LineNum": line.line_number,
-                "ItemDescription": line.item_description,
-                "Quantity": float(line.quantity or 1),
-                "UnitPrice": float(line.unit_price or line.taxable_amount or 0),
-                "TaxCode": f"GST_{int(line.tax_rate or 18)}" if line.tax_rate else "GST_18",
-                "LineTotal": float(line.taxable_amount or 0),
-            })
+            doc_lines.append(
+                {
+                    "LineNum": line.line_number,
+                    "ItemDescription": line.item_description,
+                    "Quantity": float(line.quantity or 1),
+                    "UnitPrice": float(line.unit_price or line.taxable_amount or 0),
+                    "TaxCode": f"GST_{int(line.tax_rate or 18)}" if line.tax_rate else "GST_18",
+                    "LineTotal": float(line.taxable_amount or 0),
+                }
+            )
 
         payload = {
             "erp_type": "SAP_B1",

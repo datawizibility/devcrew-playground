@@ -4,9 +4,11 @@ Revision ID: 0010
 Revises: 0009
 Create Date: 2026-11-04
 """
-from alembic import op
+
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB, UUID
+
+from alembic import op
 
 revision = "0010"
 down_revision = "0009"
@@ -54,7 +56,12 @@ def upgrade() -> None:
         sa.Column("id", UUID(as_uuid=True), primary_key=True),
         sa.Column("tenant_id", UUID(as_uuid=True), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
         sa.Column("invoice_id", UUID(as_uuid=True), sa.ForeignKey("invoices.id", ondelete="SET NULL"), nullable=True),
-        sa.Column("gstr2b_entry_id", UUID(as_uuid=True), sa.ForeignKey("gstr2b_entries.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "gstr2b_entry_id",
+            UUID(as_uuid=True),
+            sa.ForeignKey("gstr2b_entries.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column("match_status", sa.String(30), nullable=False),
         sa.Column("tax_difference", sa.Numeric(15, 2), nullable=False, server_default="0.00"),
         sa.Column("itc_eligible", sa.Boolean(), nullable=False, server_default=sa.true()),

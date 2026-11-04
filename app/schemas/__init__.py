@@ -9,7 +9,12 @@ from app.schemas.extraction import (
     ExtractionResult,
     FieldConfidence,
 )
-from app.schemas.invoice import DocumentOut, InvoiceIntakeResponse, InvoiceLineOut, InvoiceOut
+from app.schemas.invoice import (
+    DocumentOut,
+    InvoiceIntakeResponse,
+    InvoiceLineOut,
+    InvoiceOut,
+)
 
 email_validator.SPECIAL_USE_DOMAIN_NAMES = ()
 
@@ -40,10 +45,14 @@ class LoginResponse(BaseModel):
 __all__ = [
     "BootstrapRequest",
     "BootstrapResponse",
-    "LoginRequest",
-    "LoginResponse",
     "DocumentOut",
+    "ExtractedHeader",
+    "ExtractedLineItem",
+    "ExtractionResult",
+    "FieldConfidence",
+    "InvoiceIntakeResponse",
     "InvoiceLineOut",
     "InvoiceOut",
-    "InvoiceIntakeResponse",
+    "LoginRequest",
+    "LoginResponse",
 ]

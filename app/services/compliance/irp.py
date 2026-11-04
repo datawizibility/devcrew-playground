@@ -1,5 +1,6 @@
 import re
 from typing import Protocol
+
 from pydantic import BaseModel
 
 IRN_REGEX = re.compile(r"^[a-fA-F0-9]{64}$")
@@ -26,8 +27,7 @@ class IRPClient(Protocol):
         irn: str,
         supplier_gstin: str | None = None,
         doc_number: str | None = None,
-    ) -> IrpValidationResult:
-        ...
+    ) -> IrpValidationResult: ...
 
 
 class MockIRPClient:

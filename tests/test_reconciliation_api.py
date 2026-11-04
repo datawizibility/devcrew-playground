@@ -1,6 +1,6 @@
 import datetime
 from decimal import Decimal
-import uuid
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 
@@ -12,62 +12,61 @@ from app.security import create_access_token, hash_password
 
 @pytest.fixture
 async def reconciliation_api_setup(test_database):
-    async with SessionLocal() as session:
-        async with session.begin():
-            tenant = Tenant(name="ReconApiCo")
-            session.add(tenant)
-            await session.flush()
-            await set_tenant(session, tenant.id)
+    async with SessionLocal() as session, session.begin():
+        tenant = Tenant(name="ReconApiCo")
+        session.add(tenant)
+        await session.flush()
+        await set_tenant(session, tenant.id)
 
-            user = User(
-                tenant_id=tenant.id,
-                email="taxlead@reconapi.test",
-                password_hash=hash_password("TaxLeadPass123!"),
-                role="admin",
-            )
-            session.add(user)
+        user = User(
+            tenant_id=tenant.id,
+            email="taxlead@reconapi.test",
+            password_hash=hash_password("TaxLeadPass123!"),
+            role="admin",
+        )
+        session.add(user)
 
-            vendor = Vendor(
-                tenant_id=tenant.id,
-                legal_name="Indian Industrial Supplies",
-                gstin="27AAPCS5555A1Z4",
-                is_msme=True,
-            )
-            session.add(vendor)
-            await session.flush()
+        vendor = Vendor(
+            tenant_id=tenant.id,
+            legal_name="Indian Industrial Supplies",
+            gstin="27AAPCS5555A1Z4",
+            is_msme=True,
+        )
+        session.add(vendor)
+        await session.flush()
 
-            as_of_date = datetime.date(2026, 11, 1)
+        as_of_date = datetime.date(2026, 11, 1)
 
-            # Invoice 1: 10 days old, approved
-            inv1 = Invoice(
-                tenant_id=tenant.id,
-                vendor_id=vendor.id,
-                invoice_number="INV/2026/901",
-                invoice_date=as_of_date - datetime.timedelta(days=10),
-                status="approved",
-                total_amount=Decimal("11800.00"),
-                taxable_amount=Decimal("10000.00"),
-                tax_amount=Decimal("1800.00"),
-            )
-            # Invoice 2: 50 days old, MSME breach
-            inv2 = Invoice(
-                tenant_id=tenant.id,
-                vendor_id=vendor.id,
-                invoice_number="INV/2026/902",
-                invoice_date=as_of_date - datetime.timedelta(days=50),
-                status="approved",
-                total_amount=Decimal("23600.00"),
-                taxable_amount=Decimal("20000.00"),
-                tax_amount=Decimal("3600.00"),
-            )
-            session.add_all([inv1, inv2])
-            await session.flush()
+        # Invoice 1: 10 days old, approved
+        inv1 = Invoice(
+            tenant_id=tenant.id,
+            vendor_id=vendor.id,
+            invoice_number="INV/2026/901",
+            invoice_date=as_of_date - datetime.timedelta(days=10),
+            status="approved",
+            total_amount=Decimal("11800.00"),
+            taxable_amount=Decimal("10000.00"),
+            tax_amount=Decimal("1800.00"),
+        )
+        # Invoice 2: 50 days old, MSME breach
+        inv2 = Invoice(
+            tenant_id=tenant.id,
+            vendor_id=vendor.id,
+            invoice_number="INV/2026/902",
+            invoice_date=as_of_date - datetime.timedelta(days=50),
+            status="approved",
+            total_amount=Decimal("23600.00"),
+            taxable_amount=Decimal("20000.00"),
+            tax_amount=Decimal("3600.00"),
+        )
+        session.add_all([inv1, inv2])
+        await session.flush()
 
-            token = create_access_token(
-                tenant_id=str(tenant.id),
-                user_id=str(user.id),
-                role=user.role,
-            )
+        token = create_access_token(
+            tenant_id=str(tenant.id),
+            user_id=str(user.id),
+            role=user.role,
+        )
 
     return {
         "tenant_id": tenant.id,
@@ -81,9 +80,7 @@ async def test_gstr2b_upload_and_reconciliation_endpoints(reconciliation_api_set
     token = reconciliation_api_setup["token"]
     headers = {"Authorization": f"Bearer {token}"}
 
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # 1. Upload GSTR-2B statement
         gstr_data = {
             "filing_period": "11-2026",
@@ -150,9 +147,7 @@ async def test_msme_escalate_endpoint(reconciliation_api_setup):
     as_of_date = reconciliation_api_setup["as_of_date"].isoformat()
     headers = {"Authorization": f"Bearer {token}"}
 
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         resp = await client.post(
             f"/reconciliation/msme-escalate?as_of_date={as_of_date}",
             headers=headers,
@@ -168,9 +163,7 @@ async def test_msme_escalate_endpoint(reconciliation_api_setup):
 
 @pytest.mark.asyncio
 async def test_reconciliation_requires_auth():
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as client:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         r1 = await client.post("/reconciliation/gstr2b/upload", json={})
         assert r1.status_code == 401
         r2 = await client.post("/reconciliation/run", json={})

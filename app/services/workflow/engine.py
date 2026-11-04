@@ -1,13 +1,18 @@
 import datetime as dt
-from decimal import Decimal
 import uuid
+from decimal import Decimal
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models import Invoice
-from app.models.workflow import ApprovalPolicy, ApprovalRequest, ApprovalRule, ApprovalStep
+from app.models.workflow import (
+    ApprovalPolicy,
+    ApprovalRequest,
+    ApprovalRule,
+    ApprovalStep,
+)
 from app.services.audit import record_audit
 from app.services.workflow.tokens import generate_action_token
 
@@ -30,13 +35,17 @@ async def submit_invoice_for_approval(
 
     # 1. Match Active Approval Policy
     policies = (
-        await session.execute(
-            select(ApprovalPolicy)
-            .where(ApprovalPolicy.tenant_id == tenant_id, ApprovalPolicy.is_active.is_(True))
-            .options(selectinload(ApprovalPolicy.rules))
-            .order_by(ApprovalPolicy.priority.desc(), ApprovalPolicy.min_amount.desc())
+        (
+            await session.execute(
+                select(ApprovalPolicy)
+                .where(ApprovalPolicy.tenant_id == tenant_id, ApprovalPolicy.is_active.is_(True))
+                .options(selectinload(ApprovalPolicy.rules))
+                .order_by(ApprovalPolicy.priority.desc(), ApprovalPolicy.min_amount.desc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
 
     matched_policy: ApprovalPolicy | None = None
     for p in policies:
@@ -65,14 +74,18 @@ async def submit_invoice_for_approval(
 
     # Cancel any previous active approval requests for this invoice
     old_reqs = (
-        await session.execute(
-            select(ApprovalRequest).where(
-                ApprovalRequest.tenant_id == tenant_id,
-                ApprovalRequest.invoice_id == invoice.id,
-                ApprovalRequest.status == "PENDING",
+        (
+            await session.execute(
+                select(ApprovalRequest).where(
+                    ApprovalRequest.tenant_id == tenant_id,
+                    ApprovalRequest.invoice_id == invoice.id,
+                    ApprovalRequest.status == "PENDING",
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for o in old_reqs:
         o.status = "CANCELLED"
 

@@ -1,7 +1,5 @@
 from sqlalchemy import text
 
-from app.db import SessionLocal
-
 
 async def test_engine_connects_to_test_database(test_database):
     engine = test_database

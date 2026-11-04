@@ -1,16 +1,17 @@
 import asyncio
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+from alembic import context
 from app.config import settings
 
 # In Task 3, Base may not exist yet, import gracefully or from app.models.base
 try:
     from app.models.base import Base
+
     target_metadata = Base.metadata
 except ImportError:
     target_metadata = None

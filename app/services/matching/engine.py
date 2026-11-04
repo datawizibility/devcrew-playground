@@ -1,9 +1,10 @@
-from decimal import Decimal, ROUND_HALF_UP
-from typing import Sequence
+from collections.abc import Sequence
+from decimal import ROUND_HALF_UP, Decimal
+
 from pydantic import BaseModel, ConfigDict
 
 from app.models.invoice import InvoiceLine
-from app.models.matching import PurchaseOrderLine, GoodsReceiptLine
+from app.models.matching import GoodsReceiptLine, PurchaseOrderLine
 
 
 class ToleranceRule(BaseModel):
@@ -132,34 +133,39 @@ def perform_2way_match(
         variance_types: list[str] = []
 
         # Check Price Tolerance
-        price_pct = (abs(price_diff) / po_price * Decimal("100")) if po_price > 0 else Decimal("0.00")
+        price_pct = (abs(price_diff) / po_price * Decimal(100)) if po_price > 0 else Decimal("0.00")
         price_var_amt = (price_diff * inv_qty).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        if price_diff > 0 and price_pct > tolerance.price_tolerance_pct and price_var_amt > tolerance.amount_tolerance_abs:
+        if (
+            price_diff > 0
+            and price_pct > tolerance.price_tolerance_pct
+            and price_var_amt > tolerance.amount_tolerance_abs
+        ):
             variance_types.append("PRICE_VARIANCE")
             tot_price_var += price_diff
             tot_var_amt += price_var_amt
 
         # Check Quantity Tolerance
-        qty_pct = (abs(qty_diff) / po_qty * Decimal("100")) if po_qty > 0 else Decimal("0.00")
+        qty_pct = (abs(qty_diff) / po_qty * Decimal(100)) if po_qty > 0 else Decimal("0.00")
         if qty_diff > 0 and qty_pct > tolerance.quantity_tolerance_pct:
             variance_types.append("QUANTITY_VARIANCE")
             tot_qty_var += qty_diff
 
         # Check Tax Rate
-        if po_line.tax_rate is not None and inv_line.tax_rate is not None:
-            if abs(inv_line.tax_rate - po_line.tax_rate) > Decimal("0.01"):
-                variance_types.append("TAX_VARIANCE")
-                tot_tax_var += abs((inv_line.taxable_amount or Decimal("0")) * (inv_line.tax_rate - po_line.tax_rate) / Decimal("100"))
+        if (
+            po_line.tax_rate is not None
+            and inv_line.tax_rate is not None
+            and abs(inv_line.tax_rate - po_line.tax_rate) > Decimal("0.01")
+        ):
+            variance_types.append("TAX_VARIANCE")
+            tot_tax_var += abs(
+                (inv_line.taxable_amount or Decimal(0)) * (inv_line.tax_rate - po_line.tax_rate) / Decimal(100)
+            )
 
         status = "VARIANCE" if variance_types else "MATCHED"
         if status == "VARIANCE":
             has_variance = True
 
-        msg = (
-            f"Variances detected: {', '.join(variance_types)}"
-            if variance_types
-            else "Line matched within tolerance"
-        )
+        msg = f"Variances detected: {', '.join(variance_types)}" if variance_types else "Line matched within tolerance"
 
         line_results.append(
             LineMatchResult(
@@ -211,8 +217,11 @@ def perform_3way_match(
     tot_qty_var = res_2way.total_quantity_variance
 
     for line_res in res_2way.line_results:
-        inv_line = next((l for l in invoice_lines if l.line_number == line_res.line_number), None)
-        po_line = next((p for p in po_lines if p.line_number == line_res.matched_po_line_number), None) if line_res.matched_po_line_number else None
+        po_line = (
+            next((p for p in po_lines if p.line_number == line_res.matched_po_line_number), None)
+            if line_res.matched_po_line_number
+            else None
+        )
 
         matching_grn = _find_matching_grn_lines(po_line, grn_lines)
         tot_accepted = sum(g.quantity_accepted for g in matching_grn)
@@ -228,7 +237,9 @@ def perform_3way_match(
             tot_qty_var += shortage
             line_res.status = "VARIANCE"
             has_variance = True
-            line_res.message = f"Invoiced quantity ({inv_qty}) exceeds GRN accepted quantity ({tot_accepted}) by {shortage}"
+            line_res.message = (
+                f"Invoiced quantity ({inv_qty}) exceeds GRN accepted quantity ({tot_accepted}) by {shortage}"
+            )
 
         if line_res.status == "VARIANCE":
             has_variance = True

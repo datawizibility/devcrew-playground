@@ -1,12 +1,12 @@
 import datetime
+import uuid
 from decimal import Decimal
 from typing import Any
-import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Invoice, InvoiceLine, Vendor
+from app.models import Invoice, Vendor
 from app.models.compliance import ComplianceResult
 from app.schemas.analytics import (
     AgingBucket,
@@ -14,8 +14,8 @@ from app.schemas.analytics import (
     ApQueueOverview,
     ItcAtRiskSummary,
     MsmeCountdownSummary,
-    StatutoryComplianceAnalytics,
     StatusMetric,
+    StatutoryComplianceAnalytics,
     TdsSectionSummary,
     TouchlessRate,
 )
@@ -66,11 +66,7 @@ async def get_ap_queue_overview(session: AsyncSession, tenant_id: uuid.UUID) -> 
         if inv.is_e_invoice or meta.get("template_matched") is True or meta.get("touchless") is True:
             touchless_count += 1
 
-    rate_pct = (
-        Decimal(round((touchless_count / total_invoices) * 100, 2))
-        if total_invoices > 0
-        else Decimal("0.00")
-    )
+    rate_pct = Decimal(round((touchless_count / total_invoices) * 100, 2)) if total_invoices > 0 else Decimal("0.00")
 
     return ApQueueOverview(
         total_invoices=total_invoices,
@@ -210,9 +206,7 @@ async def get_statutory_compliance_analytics(
         itc_summary.sgst_at_risk += sgst
         itc_summary.igst_at_risk += igst
 
-    itc_summary.total_itc_at_risk = (
-        itc_summary.cgst_at_risk + itc_summary.sgst_at_risk + itc_summary.igst_at_risk
-    )
+    itc_summary.total_itc_at_risk = itc_summary.cgst_at_risk + itc_summary.sgst_at_risk + itc_summary.igst_at_risk
 
     # 3. TDS Quarterly Summary
     tds_stmt = select(ComplianceResult).where(

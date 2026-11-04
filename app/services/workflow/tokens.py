@@ -1,6 +1,7 @@
 import datetime as dt
-from typing import Any
 import uuid
+from typing import Any
+
 import jwt
 
 from app.config import settings

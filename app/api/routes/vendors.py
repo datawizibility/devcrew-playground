@@ -67,9 +67,7 @@ async def list_vendors(
     auth: AuthContext = Depends(get_current_user),
     session: AsyncSession = Depends(get_tenant_db),
 ) -> list[Vendor]:
-    result = await session.execute(
-        select(Vendor).where(Vendor.is_active.is_(True)).order_by(Vendor.legal_name)
-    )
+    result = await session.execute(select(Vendor).where(Vendor.is_active.is_(True)).order_by(Vendor.legal_name))
     return list(result.scalars().all())
 
 

@@ -1,5 +1,3 @@
-import uuid
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,9 +34,7 @@ async def bootstrap_tenant(payload: BootstrapRequest, session: AsyncSession = De
 @router.post("/auth/login", response_model=LoginResponse)
 async def login(payload: LoginRequest, session: AsyncSession = Depends(get_db)) -> LoginResponse:
     await set_tenant(session, payload.tenant_id)
-    result = await session.execute(
-        select(User).where(User.email == payload.email, User.is_active.is_(True))
-    )
+    result = await session.execute(select(User).where(User.email == payload.email, User.is_active.is_(True)))
     user = result.scalar_one_or_none()
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")

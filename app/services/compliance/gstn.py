@@ -1,7 +1,8 @@
 import re
 from decimal import Decimal
 from typing import NamedTuple, Protocol
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel
 
 GSTIN_REGEX = re.compile(r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$")
 GST_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -107,15 +108,16 @@ class GstinStatusResult(BaseModel):
 
 
 class GSTNClient(Protocol):
-    async def verify_gstin(self, gstin: str) -> GstinStatusResult:
-        ...
+    async def verify_gstin(self, gstin: str) -> GstinStatusResult: ...
 
 
 class MockGSTNClient:
     def __init__(self) -> None:
         self._overrides: dict[str, dict] = {}
 
-    def set_status(self, gstin: str, status: str = "ACTIVE", is_active: bool = True, taxpayer_type: str = "Regular") -> None:
+    def set_status(
+        self, gstin: str, status: str = "ACTIVE", is_active: bool = True, taxpayer_type: str = "Regular"
+    ) -> None:
         self._overrides[gstin.strip().upper()] = {
             "status": status,
             "is_active": is_active,

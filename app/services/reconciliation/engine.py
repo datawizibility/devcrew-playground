@@ -1,8 +1,8 @@
 import datetime
-from decimal import Decimal
 import re
-from typing import Any
 import uuid
+from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,11 +36,7 @@ def parse_gstr2b_json(data: dict[str, Any]) -> list[dict[str, Any]]:
     Parses native GSTN GSTR-2B JSON or flat entry structure into normalized records.
     """
     # 1. Native GSTN structure: {"data": {"b2b": [...]}} or {"b2b": [...]}
-    b2b_list = (
-        data.get("data", {}).get("b2b")
-        if isinstance(data.get("data"), dict)
-        else data.get("b2b", [])
-    )
+    b2b_list = data.get("data", {}).get("b2b") if isinstance(data.get("data"), dict) else data.get("b2b", [])
 
     results: list[dict[str, Any]] = []
 
@@ -204,7 +200,7 @@ async def run_gstr2b_reconciliation(
         reconciled_records.append(rec)
 
     # 5. Process remaining GSTR-2B entries not present in books
-    for _key, entry in gstr_map.items():
+    for entry in gstr_map.values():
         entry_tax = entry.cgst_amount + entry.sgst_amount + entry.igst_amount
         rec = ReconciliationRecord(
             tenant_id=tenant_id,

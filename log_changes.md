@@ -1,5 +1,12 @@
 # Log Changes
 
+## [2026-11-04] - Plan 9: Nightly Reconciliation & Operational Workers Completed
+- **Plan 9 Task 1 (`commit 30ee004`)**: Added `Gstr2bEntry` and `ReconciliationRecord` models with Alembic migration `0010_reconciliation.py` enforcing Postgres RLS. Verified in `tests/test_reconciliation_models.py`.
+- **Plan 9 Task 2 (`commit 9048624`)**: Implemented native GSTN GSTR-2B parser, fuzzy alphanumeric invoice number normalizer (`normalize_invoice_number`), and automated 4-way matching engine (`run_gstr2b_reconciliation`) categorizing into `EXACT_MATCH`, `AMOUNT_MISMATCH`, `MISSING_IN_GSTR2B`, and `MISSING_IN_BOOKS`. Verified in `tests/test_reconciliation_engine.py`.
+- **Plan 9 Task 3 (`commit 94b2868`)**: Implemented MSME Section 43B(h) statutory escalation scanner (`scan_msme_escalations`) identifying countdown warnings ($\le 7$ days) and breaches, and nightly batch orchestrator (`run_nightly_ops_batch`). Verified in `tests/test_reconciliation_worker.py`.
+- **Plan 9 Task 4 (`commit 1e87b74`)**: Built reconciliation REST APIs (`POST /reconciliation/gstr2b/upload`, `POST /reconciliation/run`, `GET /reconciliation/summary`, `POST /reconciliation/msme-escalate`) and registered router in `app/main.py`. Verified in `tests/test_reconciliation_api.py`.
+- **Plan 9 Task 5**: Full test suite verification (86/86 tests passing, 0 failures) and complete documentation synchronization.
+
 ## [2026-11-04] - Plan 8: Operational Dashboards & Analytics Completed
 - **Plan 8 Task 1 & 2 (`commit c5c65c5`)**: Implemented analytics schemas (`app/schemas/analytics.py`) and analytics query service (`app/services/analytics.py`) covering AP queue pipeline metrics, touchless processing rate, 5-tier financial aging summary, MSME Section 43B(h) countdowns, ITC at risk, and TDS quarterly withholding. Verified in `tests/test_analytics_service.py`.
 - **Plan 8 Task 3 (`commit 198b725`)**: Exposed REST endpoints (`GET /analytics/overview`, `GET /analytics/aging`, `GET /analytics/compliance`) with tenant RLS isolation and registered router in `app/main.py`. Verified in `tests/test_analytics_api.py`.

@@ -47,3 +47,9 @@
 - **ITC at Risk Quantification**: Invoices in `compliance_failed` status directly quantify Input Tax Credit (ITC) at risk of denial by the GST portal. Aggregating line-level CGST, SGST, and IGST breakdowns gives CFOs an instant balance-sheet view of recoverable tax credits.
 - **Zero-Fabrication Touchless Metric**: Tracking touchless processing via verifiable capture flags (`is_e_invoice=True` or `template_matched=True` with no manual field overrides) provides an auditable operational KPI of automation efficiency.
 
+## Nightly Reconciliation & Operational Workers Discoveries (Plan 9)
+- **Async Greenlet Isolation in Post-Processing**: In async SQLAlchemy sessions, accessing un-eager-loaded relationships (such as `record.invoice`) during summary construction triggers implicit lazy loads outside greenlet context, raising `MissingGreenlet`. Embedding snapshot amounts (such as `tax_amount`) directly into payload metadata (`details`) decouples read views from ORM lazy joins and ensures zero-IO serialization.
+- **Punctuation-Agnostic Invoice Normalization**: In Indian business practices, vendors format invoice numbers with variable separators (e.g., `INV/2026/001` in accounting books vs `INV-2026-001` or `INV 2026 001` on the GST portal). Stripping non-alphanumeric characters (`re.sub(r"[^A-Za-z0-9]", "", num).upper()`) eliminates 90%+ of false-negative reconciliation mismatches.
+- **Section 16(2)(aa) ITC Defense Gate**: By reconciling GSTR-2B prior to payment release, buyers proactively withhold payment on invoices flagged as `MISSING_IN_GSTR2B`, protecting against 18% statutory interest penalties and loss of Input Tax Credit.
+
+

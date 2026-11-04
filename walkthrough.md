@@ -21,7 +21,7 @@ Unlike global tools (Stampli, Tipalti) that lack Indian statutory compliance, an
 
 ---
 
-## 3. Implemented Modules (Phases 1 through 8)
+## 3. Implemented Modules (Phases 1 through 9)
 
 ### A. Multi-Tenant Foundation & Security (Phase 1)
 - Tenant isolation enforced via PostgreSQL Row-Level Security (`FORCE ROW LEVEL SECURITY`) with session variable `app.tenant_id`.
@@ -164,4 +164,26 @@ Unlike global tools (Stampli, Tipalti) that lack Indian statutory compliance, an
   - `GET /analytics/overview`: Real-time queue summary, total payable, and touchless processing percentage.
   - `GET /analytics/aging`: 5-tier financial aging breakdown with optional `as_of_date` query filter.
   - `GET /analytics/compliance`: Indian statutory dashboards covering MSME 43B(h) countdowns, ITC-at-risk, and TDS quarterly withholding.
+
+### I. Nightly Reconciliation & Operational Workers (Phase 9)
+- **GSTR-2B ITC Auto-Reconciliation**:
+  - Data ingestion of native GSTN B2B statements (`gstr2b_entries`) with alphanumeric invoice number normalization (`INV/2026/001` $\leftrightarrow$ `INV2026001`).
+  - 4-way automated reconciliation against internal AP purchase invoices comparing Supplier GSTIN, normalized Invoice Number, and statutory tax splits (CGST, SGST, IGST).
+  - Categorization into audit buckets:
+    - `EXACT_MATCH`: 100% agreement on numbers and tax values (within ₹1 rounding allowance); claims ITC under Section 16(2)(aa).
+    - `AMOUNT_MISMATCH`: Tax values differ between books and GSTR-2B portal; flags ITC at risk.
+    - `MISSING_IN_GSTR2B`: Present in internal books but unfiled by supplier on GST portal (withhold payment / alert vendor).
+    - `MISSING_IN_BOOKS`: Present in GSTR-2B portal but missing from internal AP books (unrecorded liability / misplaced invoice).
+- **MSME 43B(h) Statutory Escalation Scanner**:
+  - Proactive compliance scan evaluating countdowns across all pending invoices from Micro & Small suppliers.
+  - Identifies invoices with $\le 7$ days remaining (`WARNING`) and expired payment deadlines (`BREACHED`) with calculated income tax disallowance exposure.
+  - Generates immutable audit logs on scan execution.
+- **Consolidated Batch Runner**:
+  - `run_nightly_ops_batch`: Orchestrates automated nightly sweep combining GSTR-2B ITC reconciliation and MSME escalation checks.
+- **REST Endpoints**:
+  - `POST /reconciliation/gstr2b/upload`: Ingest GSTR-2B JSON statements.
+  - `POST /reconciliation/run`: Trigger automated 4-way reconciliation sweep against internal purchase register.
+  - `GET /reconciliation/summary`: Fetch ITC reconciliation summary, breakdown, and eligible vs at-risk tax amounts.
+  - `POST /reconciliation/msme-escalate`: Trigger statutory MSME Section 43B(h) warning/breach escalation scan.
+
 

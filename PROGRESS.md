@@ -59,5 +59,13 @@
 - [x] Task 1 — commit c5c65c5 (feat(analytics): add AP queue, aging, and compliance schemas)
 - [x] Task 2 — commit c5c65c5 (feat(analytics): implement query service for queue pipeline, aging tiers, and statutory compliance)
 - [x] Task 3 — commit 198b725 (feat(analytics): expose AP queue overview, aging, and compliance REST endpoints)
-- [x] Task 4 — documentation, full suite verification (77/77 tests passing), and progress tracking
+- [x] Task 4 — commit 4b0117e (docs: complete Plan 8 documentation and verification)
+
+## Plan 9: Nightly Reconciliation & Operational Workers
+- [x] Task 1 — commit 30ee004 (feat(reconciliation): add Gstr2bEntry and ReconciliationRecord models with RLS migration 0010)
+- [x] Task 2 — commit 9048624 (feat(reconciliation): implement GSTR-2B parser and 4-way ITC auto-reconciliation engine)
+- [x] Task 3 — commit 94b2868 (feat(reconciliation): implement MSME 43B(h) statutory escalation scanner and nightly batch worker)
+- [x] Task 4 — commit 1e87b74 (feat(reconciliation): expose GSTR-2B upload, auto-reconciliation, and MSME escalation REST endpoints)
+- [x] Task 5 — documentation, full suite verification (86/86 tests passing), and progress tracking
+
 

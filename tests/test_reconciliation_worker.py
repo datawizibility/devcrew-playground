@@ -47,6 +47,7 @@ async def test_scan_msme_escalations(test_database):
             invoice_date=as_of_date - datetime.timedelta(days=40),
             status="pending_approval",
             total_amount=Decimal("30000.00"),
+            raw_metadata={"has_written_agreement": True, "agreement_days": 45},
         )
         # 3. Safe invoice (10 days old, 35 days remaining)
         inv_safe = Invoice(
@@ -56,6 +57,7 @@ async def test_scan_msme_escalations(test_database):
             invoice_date=as_of_date - datetime.timedelta(days=10),
             status="extracted",
             total_amount=Decimal("20000.00"),
+            raw_metadata={"has_written_agreement": True, "agreement_days": 45},
         )
         session.add_all([inv_breached, inv_warning, inv_safe])
         await session.flush()

@@ -51,6 +51,7 @@ async def analytics_api_setup(test_database):
             taxable_amount=Decimal("50000.00"),
             tax_amount=Decimal("9000.00"),
             total_amount=Decimal("59000.00"),
+            raw_metadata={"has_written_agreement": True, "agreement_days": 45},
         )
         # Invoice 2: Compliance failed, 40 days old
         inv2 = Invoice(
@@ -63,6 +64,7 @@ async def analytics_api_setup(test_database):
             taxable_amount=Decimal("20000.00"),
             tax_amount=Decimal("3600.00"),
             total_amount=Decimal("23600.00"),
+            raw_metadata={"has_written_agreement": True, "agreement_days": 45},
         )
         session.add_all([inv1, inv2])
         await session.flush()

@@ -196,6 +196,7 @@ async def test_get_statutory_compliance_analytics(test_database):
                 total_amount=Decimal("10000.00"),
                 taxable_amount=Decimal("8474.58"),
                 tax_amount=Decimal("1525.42"),
+                raw_metadata={"has_written_agreement": True, "agreement_days": 45},
             )
             # MSME Invoice 2: Warning (<= 7 days remaining, e.g. 40 days old with 45 day limit = 5 days remaining)
             inv_msme_warn = Invoice(
@@ -207,6 +208,7 @@ async def test_get_statutory_compliance_analytics(test_database):
                 total_amount=Decimal("20000.00"),
                 taxable_amount=Decimal("16949.15"),
                 tax_amount=Decimal("3050.85"),
+                raw_metadata={"has_written_agreement": True, "agreement_days": 45},
             )
             # MSME Invoice 3: Breached (< 0 days remaining, e.g. 50 days old with 45 day limit = -5 days remaining)
             inv_msme_breach = Invoice(

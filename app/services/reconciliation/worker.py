@@ -67,7 +67,15 @@ async def scan_msme_escalations(
 
     for inv, vendor in rows:
         inv_date = inv.invoice_date or as_of_date
-        msme_status = evaluate_msme_status(invoice_date=inv_date, as_of_date=as_of_date)
+        meta = inv.raw_metadata or {}
+        has_agr = meta.get("has_written_agreement", False)
+        agr_days = meta.get("agreement_days", 45)
+        msme_status = evaluate_msme_status(
+            invoice_date=inv_date,
+            as_of_date=as_of_date,
+            has_written_agreement=bool(has_agr),
+            agreement_days=int(agr_days),
+        )
 
         if msme_status.is_breached:
             breached_count += 1

@@ -169,7 +169,15 @@ async def get_statutory_compliance_analytics(
     for inv, _vendor in msme_rows:
         inv_date = inv.invoice_date or as_of_date
         amt = inv.total_amount or Decimal("0.00")
-        msme_status = evaluate_msme_status(invoice_date=inv_date, as_of_date=as_of_date)
+        meta = inv.raw_metadata or {}
+        has_agr = meta.get("has_written_agreement", False)
+        agr_days = meta.get("agreement_days", 45)
+        msme_status = evaluate_msme_status(
+            invoice_date=inv_date,
+            as_of_date=as_of_date,
+            has_written_agreement=bool(has_agr),
+            agreement_days=int(agr_days),
+        )
 
         if msme_status.is_breached:
             msme_summary.breached_count += 1

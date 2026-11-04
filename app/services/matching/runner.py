@@ -76,7 +76,8 @@ async def run_matching_pipeline(
             )
         )
         session.add(match_rec)
-        invoice.status = "matched"
+        if invoice.status not in ("approved", "posted", "rejected"):
+            invoice.status = "matched"
         await session.flush()
 
         await record_audit(
@@ -168,10 +169,11 @@ async def run_matching_pipeline(
     )
     session.add(match_rec)
 
-    if result.is_matched:
-        invoice.status = "matched"
-    else:
-        invoice.status = "matching_failed"
+    if invoice.status not in ("approved", "posted", "rejected"):
+        if result.is_matched:
+            invoice.status = "matched"
+        else:
+            invoice.status = "matching_failed"
 
     await session.flush()
 

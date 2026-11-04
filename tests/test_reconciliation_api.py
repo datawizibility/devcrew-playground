@@ -47,6 +47,7 @@ async def reconciliation_api_setup(test_database):
             total_amount=Decimal("11800.00"),
             taxable_amount=Decimal("10000.00"),
             tax_amount=Decimal("1800.00"),
+            raw_metadata={"has_written_agreement": True, "agreement_days": 45},
         )
         # Invoice 2: 50 days old, MSME breach
         inv2 = Invoice(

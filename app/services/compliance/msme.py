@@ -18,12 +18,12 @@ class MsmeStatusResult(BaseModel):
 
 def calculate_msme_due_date(
     invoice_date: datetime.date,
-    has_written_agreement: bool = True,
+    has_written_agreement: bool = False,
     agreement_days: int = 45,
 ) -> datetime.date:
     """
     Calculates MSME payment due date under Section 15 of MSMED Act 2006 & Section 43B(h).
-    - If no written agreement: exactly 15 days.
+    - If no written agreement: exactly 15 days (the statutory "appointed day").
     - If written agreement exists: agreed days capped strictly at 45 days.
     """
     if not has_written_agreement:
@@ -37,7 +37,7 @@ def calculate_msme_due_date(
 def evaluate_msme_status(
     invoice_date: datetime.date,
     as_of_date: datetime.date | None = None,
-    has_written_agreement: bool = True,
+    has_written_agreement: bool = False,
     agreement_days: int = 45,
     warning_threshold_days: int = 7,
 ) -> MsmeStatusResult:

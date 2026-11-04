@@ -252,7 +252,15 @@ async def run_compliance_gate(
         severity = rule_msme.severity if rule_msme else "BLOCK"
         if vendor and (vendor.is_msme or vendor.udyam_number):
             inv_date = invoice.invoice_date or datetime.date.today()
-            msme_res = evaluate_msme_status(invoice_date=inv_date)
+            meta = invoice.raw_metadata or {}
+            params = rule_msme.parameters if rule_msme and rule_msme.parameters else {}
+            has_agr = meta.get("has_written_agreement", params.get("has_written_agreement", False))
+            agr_days = meta.get("agreement_days", params.get("agreement_days", 45))
+            msme_res = evaluate_msme_status(
+                invoice_date=inv_date,
+                has_written_agreement=bool(has_agr),
+                agreement_days=int(agr_days),
+            )
 
             if msme_res.is_breached:
                 results.append(
@@ -361,10 +369,12 @@ async def run_compliance_gate(
     # Determine gate pass/fail outcome
     has_blocker_failure = any(r.status == "FAIL" and r.severity == "BLOCK" for r in results)
 
-    if has_blocker_failure:
-        invoice.status = "compliance_failed"
-    else:
-        invoice.status = "compliance_passed"
+    # State machine precondition guard: do not regress terminal/approved statuses backward
+    if invoice.status not in ("approved", "posted", "rejected"):
+        if has_blocker_failure:
+            invoice.status = "compliance_failed"
+        else:
+            invoice.status = "compliance_passed"
 
     await session.flush()
 

@@ -1,0 +1,228 @@
+import datetime as dt
+from decimal import Decimal
+import uuid
+
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.models import Invoice
+from app.models.workflow import ApprovalPolicy, ApprovalRequest, ApprovalRule, ApprovalStep
+from app.services.audit import record_audit
+from app.services.workflow.tokens import generate_action_token
+
+
+async def submit_invoice_for_approval(
+    session: AsyncSession,
+    invoice_id: uuid.UUID,
+    tenant_id: uuid.UUID,
+    actor_user_id: uuid.UUID | None = None,
+) -> ApprovalRequest:
+    """
+    Evaluates tenant approval policies and initializes multi-step approval workflow.
+    Transitions invoice status to 'pending_approval'.
+    """
+    invoice = await session.get(Invoice, invoice_id)
+    if not invoice or invoice.tenant_id != tenant_id:
+        raise ValueError(f"Invoice {invoice_id} not found for tenant {tenant_id}")
+
+    total_amt = invoice.total_amount or Decimal("0.00")
+
+    # 1. Match Active Approval Policy
+    policies = (
+        await session.execute(
+            select(ApprovalPolicy)
+            .where(ApprovalPolicy.tenant_id == tenant_id, ApprovalPolicy.is_active.is_(True))
+            .options(selectinload(ApprovalPolicy.rules))
+            .order_by(ApprovalPolicy.priority.desc(), ApprovalPolicy.min_amount.desc())
+        )
+    ).scalars().all()
+
+    matched_policy: ApprovalPolicy | None = None
+    for p in policies:
+        if p.min_amount <= total_amt and (p.max_amount is None or total_amt <= p.max_amount):
+            matched_policy = p
+            break
+
+    # Fallback to creating a standard default policy if none configured
+    if not matched_policy:
+        matched_policy = ApprovalPolicy(
+            tenant_id=tenant_id,
+            name="Default Standard Approval",
+            min_amount=Decimal("0.00"),
+            is_active=True,
+            priority=1,
+        )
+        default_rule = ApprovalRule(
+            tenant_id=tenant_id,
+            step_number=1,
+            approver_role="approver",
+            name="Lead Approval",
+        )
+        matched_policy.rules.append(default_rule)
+        session.add(matched_policy)
+        await session.flush()
+
+    # Cancel any previous active approval requests for this invoice
+    old_reqs = (
+        await session.execute(
+            select(ApprovalRequest).where(
+                ApprovalRequest.tenant_id == tenant_id,
+                ApprovalRequest.invoice_id == invoice.id,
+                ApprovalRequest.status == "PENDING",
+            )
+        )
+    ).scalars().all()
+    for o in old_reqs:
+        o.status = "CANCELLED"
+
+    # 2. Instantiate Approval Request & Steps
+    app_req = ApprovalRequest(
+        tenant_id=tenant_id,
+        invoice_id=invoice.id,
+        policy_id=matched_policy.id,
+        status="PENDING",
+        current_step_number=1,
+    )
+
+    for rule in sorted(matched_policy.rules, key=lambda r: r.step_number):
+        step_id = uuid.uuid4()
+        token = generate_action_token(tenant_id=tenant_id, step_id=step_id, action="APPROVE")
+        step = ApprovalStep(
+            id=step_id,
+            tenant_id=tenant_id,
+            step_number=rule.step_number,
+            approver_role=rule.approver_role,
+            approver_user_id=rule.approver_user_id,
+            status="PENDING",
+            action_token=token,
+        )
+        app_req.steps.append(step)
+
+    session.add(app_req)
+
+    # Update Invoice Status
+    invoice.status = "pending_approval"
+    await session.flush()
+
+    # Immutable Audit Log
+    await record_audit(
+        session=session,
+        tenant_id=tenant_id,
+        actor_user_id=actor_user_id,
+        action="invoice.submitted_for_approval",
+        entity_type="invoice",
+        entity_id=invoice.id,
+        payload={
+            "request_id": str(app_req.id),
+            "policy_id": str(matched_policy.id),
+            "policy_name": matched_policy.name,
+            "steps_count": len(app_req.steps),
+            "total_amount": str(total_amt),
+        },
+    )
+
+    return app_req
+
+
+async def execute_step_action(
+    session: AsyncSession,
+    step_id: uuid.UUID,
+    tenant_id: uuid.UUID,
+    action: str,  # "APPROVE" or "REJECT"
+    actor_user_id: uuid.UUID | None = None,
+    decision_notes: str | None = None,
+) -> tuple[ApprovalStep, ApprovalRequest]:
+    """
+    Executes approval or rejection for a step.
+    Advances workflow or completes approval, updating invoice status.
+    """
+    action = action.upper().strip()
+    if action not in ("APPROVE", "REJECT"):
+        raise ValueError(f"Invalid approval action '{action}'. Must be APPROVE or REJECT.")
+
+    step = await session.get(ApprovalStep, step_id)
+    if not step or step.tenant_id != tenant_id:
+        raise ValueError(f"Approval step {step_id} not found for tenant {tenant_id}")
+
+    if step.status != "PENDING":
+        raise ValueError(f"Approval step {step_id} has already been decided ({step.status})")
+
+    request = await session.get(
+        ApprovalRequest,
+        step.request_id,
+        options=[selectinload(ApprovalRequest.steps)],
+    )
+    if not request or request.tenant_id != tenant_id:
+        raise ValueError("Associated approval request not found")
+
+    invoice = await session.get(Invoice, request.invoice_id)
+    if not invoice or invoice.tenant_id != tenant_id:
+        raise ValueError("Associated invoice not found")
+
+    # Record Step Decision
+    now = dt.datetime.now(dt.UTC)
+    step.status = "APPROVED" if action == "APPROVE" else "REJECTED"
+    step.decision_by_user_id = actor_user_id
+    step.decision_notes = decision_notes
+    step.decided_at = now
+
+    if action == "REJECT":
+        request.status = "REJECTED"
+        invoice.status = "rejected"
+
+        await record_audit(
+            session=session,
+            tenant_id=tenant_id,
+            actor_user_id=actor_user_id,
+            action="invoice.rejected",
+            entity_type="invoice",
+            entity_id=invoice.id,
+            payload={
+                "step_id": str(step.id),
+                "step_number": step.step_number,
+                "notes": decision_notes,
+            },
+        )
+    else:
+        # Check if further pending steps exist
+        pending_steps = [s for s in request.steps if s.step_number > step.step_number and s.status == "PENDING"]
+        if pending_steps:
+            next_step = min(pending_steps, key=lambda s: s.step_number)
+            request.current_step_number = next_step.step_number
+
+            await record_audit(
+                session=session,
+                tenant_id=tenant_id,
+                actor_user_id=actor_user_id,
+                action="workflow.step_completed",
+                entity_type="invoice",
+                entity_id=invoice.id,
+                payload={
+                    "completed_step": step.step_number,
+                    "next_step": next_step.step_number,
+                    "notes": decision_notes,
+                },
+            )
+        else:
+            # All steps completed!
+            request.status = "APPROVED"
+            invoice.status = "approved"
+
+            await record_audit(
+                session=session,
+                tenant_id=tenant_id,
+                actor_user_id=actor_user_id,
+                action="invoice.approved",
+                entity_type="invoice",
+                entity_id=invoice.id,
+                payload={
+                    "request_id": str(request.id),
+                    "policy_id": str(request.policy_id),
+                    "total_amount": str(invoice.total_amount),
+                    "notes": decision_notes,
+                },
+            )
+
+    await session.flush()
+    return step, request

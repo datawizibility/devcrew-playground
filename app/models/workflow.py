@@ -86,7 +86,7 @@ class ApprovalStep(TenantMixin):
     )
     decision_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     decided_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    action_token: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True)
+    action_token: Mapped[str] = mapped_column(String(500), nullable=False, unique=True, index=True)
 
     request: Mapped["ApprovalRequest"] = relationship("ApprovalRequest", back_populates="steps")
     approver_user: Mapped["User | None"] = relationship("User", foreign_keys=[approver_user_id])  # type: ignore

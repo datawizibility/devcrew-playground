@@ -1,5 +1,6 @@
 from app.models.audit import AuditEvent
 from app.models.base import Base, TenantMixin
+from app.models.compliance import ComplianceResult, TdsRateTable, ValidationRuleConfig
 from app.models.document import Document
 from app.models.invoice import Invoice, InvoiceLine
 from app.models.template import VendorTemplate
@@ -18,4 +19,7 @@ __all__ = [
     "InvoiceLine",
     "Document",
     "VendorTemplate",
+    "ComplianceResult",
+    "TdsRateTable",
+    "ValidationRuleConfig",
 ]

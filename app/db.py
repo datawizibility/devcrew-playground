@@ -54,12 +54,15 @@ async def drop_test_database() -> None:
     admin_engine = create_async_engine(admin_url, isolation_level="AUTOCOMMIT")
     try:
         async with admin_engine.connect() as conn:
-            await conn.execute(
-                text(
-                    "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
-                    "WHERE datname = 'smartap_test' AND pid <> pg_backend_pid()"
+            try:
+                await conn.execute(
+                    text(
+                        "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                        "WHERE datname = 'smartap_test' AND pid <> pg_backend_pid()"
+                    )
                 )
-            )
-            await conn.execute(text('DROP DATABASE IF EXISTS "smartap_test"'))
+            except Exception:
+                pass
+            await conn.execute(text('DROP DATABASE IF EXISTS "smartap_test" WITH (FORCE)'))
     finally:
         await admin_engine.dispose()

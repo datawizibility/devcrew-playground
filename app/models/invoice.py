@@ -28,8 +28,15 @@ class Invoice(TenantMixin):
     tax_amount: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
     raw_metadata: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
 
-    documents: Mapped[list["Document"]] = relationship("Document", back_populates="invoice", cascade="all, delete-orphan")
-    lines: Mapped[list["InvoiceLine"]] = relationship("InvoiceLine", back_populates="invoice", cascade="all, delete-orphan")
+    documents: Mapped[list["Document"]] = relationship(
+        "Document", back_populates="invoice", cascade="all, delete-orphan", lazy="selectin"
+    )
+    lines: Mapped[list["InvoiceLine"]] = relationship(
+        "InvoiceLine", back_populates="invoice", cascade="all, delete-orphan", lazy="selectin"
+    )
+    compliance_results: Mapped[list["ComplianceResult"]] = relationship(
+        "ComplianceResult", back_populates="invoice", cascade="all, delete-orphan", lazy="selectin"
+    )
 
 
 class InvoiceLine(TenantMixin):

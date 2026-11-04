@@ -12,6 +12,7 @@ from app.models.matching import (
     PurchaseOrder,
     PurchaseOrderLine,
 )
+from app.models.reconciliation import Gstr2bEntry, ReconciliationRecord
 from app.models.template import VendorTemplate
 from app.models.tenant import Tenant
 from app.models.user import User
@@ -49,4 +50,6 @@ __all__ = [
     "ApprovalStep",
     "ErpConfig",
     "ErpPosting",
+    "Gstr2bEntry",
+    "ReconciliationRecord",
 ]

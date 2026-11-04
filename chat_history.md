@@ -120,5 +120,27 @@
   3. Plan 9 Task 2 (`9048624`): Implemented native GSTN GSTR-2B parser, fuzzy alphanumeric invoice number normalizer (`normalize_invoice_number`), and automated 4-way matching engine (`run_gstr2b_reconciliation`) categorizing into `EXACT_MATCH`, `AMOUNT_MISMATCH`, `MISSING_IN_GSTR2B`, and `MISSING_IN_BOOKS`.
   4. Plan 9 Task 3 (`94b2868`): Implemented MSME Section 43B(h) statutory escalation scanner (`scan_msme_escalations`) identifying countdown warnings ($\le 7$ days) and breaches, and nightly batch orchestrator (`run_nightly_ops_batch`).
   5. Plan 9 Task 4 (`1e87b74`): Built reconciliation REST APIs (`POST /reconciliation/gstr2b/upload`, `POST /reconciliation/run`, `GET /reconciliation/summary`, `POST /reconciliation/msme-escalate`) and registered router in `app/main.py`.
-  6. Plan 9 Task 5: Full test suite verification (86/86 tests passing, 100% green) and synchronized project documentation (`PROGRESS.md`, `walkthrough.md`, `learning.md`, `log_changes.md`, `chat_history.md`).
+  6. Plan 9 Task 5 (`0f4e90b`): Full test suite verification (86/86 tests passing, 100% green) and synchronized project documentation (`PROGRESS.md`, `walkthrough.md`, `learning.md`, `log_changes.md`, `chat_history.md`).
+
+### User
+> yes pls do end to end QC
+
+### Assistant
+- Formulated and executed **Comprehensive End-to-End Quality Control & Full System Audit**:
+  1. Authored full AP lifecycle journey integration test (`tests/test_e2e_journey.py`, `commit 7b547db`) simulating an authentic enterprise lifecycle:
+     - Onboarding & Bootstrap: `POST /tenants/bootstrap`
+     - MSME Vendor Creation: `POST /vendors` (Luhn-36 Luhn check, Udyam)
+     - PO & GRN Ingestion: `POST /purchase-orders`, `POST /goods-receipts`, `POST /matching/tolerances`
+     - E-Invoice Intake: `POST /invoices/json` (deterministic NIC/IRP JSON parser)
+     - India Statutory Compliance Gate: `POST /invoices/{id}/check-compliance` (active GSTIN, POS intra-state CGST+SGST, 64-char IRN, MSME countdown, Section 194C TDS)
+     - 3-Way Line Matching Engine: `POST /invoices/{id}/match` (Invoice ↔ PO ↔ GRN line-level reconciliation)
+     - Multi-Tier Workflow: `POST /approval-policies`, `POST /invoices/{id}/submit-for-approval`, `POST /approval-steps/{id}/action` (L1 approval), and `POST /approval-tokens/{token}/execute` (remote CFO email sign-off)
+     - Balanced Journal & ERP Posting: `GET /invoices/{id}/journal-preview`, `POST /erp/configs`, `POST /invoices/{id}/post-to-erp` (Tally Prime XML with debit/credit sign convention)
+     - Real-Time Dashboards: `GET /analytics/overview`, `GET /analytics/aging` (5-tier aging), `GET /analytics/compliance` (MSME liability, ITC risk, TDS)
+     - GSTR-2B Auto-Reconciliation: `POST /reconciliation/gstr2b/upload`, `POST /reconciliation/run`, `GET /reconciliation/summary` (Section 16(2)(aa) verification)
+     - Immutable Audit Trail: `GET /audit-events` (verifying triggers and complete chain of custody)
+  2. Static analysis and formatting standardization (`commit ff280c8`): executed `ruff check --fix` and `ruff format` across all 140 source files.
+  3. Validated full suite of 87 tests passing with 0 failures, 0 skips, and 0 warnings.
+  4. Synchronized project documentation (`PROGRESS.md`, `walkthrough.md`, `learning.md`, `log_changes.md`, `chat_history.md`).
+
 

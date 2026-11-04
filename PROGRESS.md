@@ -16,4 +16,12 @@
 - [x] Task 3 — commit 729d0f9 (feat: invoice, document, and invoice_line models with Postgres RLS)
 - [x] Task 4 — commit e57d4f5 (feat: duplicate detection service with content hash and metadata checking)
 - [x] Task 5 — commit b9d7171 (feat: invoice intake API with multi-channel upload and deterministic e-invoice processing)
-- [x] Task 6 — commit documentation update (docs: synchronize progress, walkthrough, and logs for Plan 2)
+- [x] Task 6 — commit 617f8b2 (docs: complete Plan 2 documentation, walkthrough, and progress tracking)
+
+## Plan 3: AI Extraction & Confidence Scoring
+- [x] Task 1 — commit 1117256 (feat: extraction schemas and confidence modeling)
+- [x] Task 2 — commit 2c14ffc (feat: provider-agnostic multimodal LLM adapter with mock, gemini, and openai options)
+- [x] Task 3 — commit 85af100 (feat: vendor template cache model and migration with Postgres RLS)
+- [x] Task 4 — commit a043044 (feat: extraction pipeline service with confidence routing and audit logging)
+- [x] Task 5 — commit 0c0f6e0 (feat: extraction API endpoints with confirm workflow and template learning)
+- [x] Task 6 — commit documentation update (docs: complete Plan 3 documentation, walkthrough, and progress tracking)

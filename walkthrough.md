@@ -21,7 +21,7 @@ Unlike global tools (Stampli, Tipalti) that lack Indian statutory compliance, an
 
 ---
 
-## 3. Implemented Modules (Phases 1 & 2)
+## 3. Implemented Modules (Phases 1, 2, & 3)
 
 ### A. Multi-Tenant Foundation & Security (Phase 1)
 - Tenant isolation enforced via PostgreSQL Row-Level Security (`FORCE ROW LEVEL SECURITY`) with session variable `app.tenant_id`.
@@ -39,3 +39,13 @@ Unlike global tools (Stampli, Tipalti) that lack Indian statutory compliance, an
   - `GET /invoices`: Paginated and status-filtered listing scoped by RLS.
   - `GET /invoices/{id}`: Detailed view including invoice lines and linked documents.
   - `GET /invoices/{id}/document`: Direct file download from storage.
+
+### C. AI Extraction & Confidence Scoring (Phase 3)
+- **FieldConfidence Modeling**: Every extracted header field and line item carries a typed value and calibrated confidence score (0.0 to 1.0).
+- **Multimodal LLM Adapter**: Provider-agnostic `BaseLLMClient` protocol supporting `MockLLMClient`, `GeminiLLMClient`, and `OpenAILLMClient`.
+- **Vendor Template Cache**: `VendorTemplate` records repeat vendor layouts. After 3 human confirmations, a layout becomes trusted, bypassing LLM processing.
+- **Human Review Queue Routing**: Invoices with any core field below confidence threshold (0.85) automatically route to `status="needs_review"`; high-confidence invoices proceed directly to `status="extracted"`.
+- **Extraction APIs**:
+  - `POST /invoices/{id}/extract`: Executes multimodal extraction pipeline.
+  - `GET /invoices/{id}/extracted-data`: Returns per-field confidence metadata.
+  - `POST /invoices/{id}/confirm`: Allows human approvers to confirm or correct fields, advancing status and incrementing vendor template learning count.

@@ -1,12 +1,20 @@
 # Log Changes
 
+## [2026-11-04] - Plan 3: AI Extraction & Confidence Scoring Completed
+- **Plan 3 Task 1 (`commit 1117256`)**: Implemented `FieldConfidence[T]`, `ExtractedHeader`, `ExtractedLineItem`, and `ExtractionResult` with automated `is_low_confidence()` threshold gating. Verified in `tests/test_extraction_schemas.py`.
+- **Plan 3 Task 2 (`commit 2c14ffc`)**: Created provider-agnostic `BaseLLMClient` protocol, `MockLLMClient`, `GeminiLLMClient`, `OpenAILLMClient`, and dynamic client factory with configuration in `app/config.py`. Verified in `tests/test_llm_adapter.py`.
+- **Plan 3 Task 3 (`commit 85af100`)**: Added `VendorTemplate` model and Alembic migration `0005_vendor_templates.py` with Postgres RLS for tracking learned layouts and confirmation counts. Verified in `tests/test_template_models.py`.
+- **Plan 3 Task 4 (`commit a043044`)**: Developed extraction pipeline coordinator (`app/services/extraction.py`) performing document fetching, LLM execution, vendor auto-linking, invoice line population, status routing, and audit event recording. Verified in `tests/test_extraction_pipeline.py`.
+- **Plan 3 Task 5 (`commit 0c0f6e0`)**: Built extraction API routes (`POST /invoices/{id}/extract`, `GET /invoices/{id}/extracted-data`, `POST /invoices/{id}/confirm`) with human override editing and template learning flywheel. Verified in `tests/test_extraction_api.py`.
+- **Plan 3 Task 6**: Full test suite verification (27/27 tests passing) and documentation synchronization.
+
 ## [2026-11-03] - Plan 2: Invoice Capture & Storage Completed
 - **Plan 2 Task 1 (`commit 433f757`)**: Implemented pluggable `StorageBackend` protocol and `LocalStorageBackend` supporting isolated uploads per tenant. Verified in `tests/test_storage.py`.
 - **Plan 2 Task 2 (`commit 90a8318`)**: Built deterministic Indian IRP e-invoice JSON parser (`app/services/e_invoice.py`) extracting header, tax breakdown, IRN, and itemized lines with 100% confidence. Verified in `tests/test_einvoice.py`.
 - **Plan 2 Task 3 (`commit 729d0f9`)**: Added `Invoice`, `InvoiceLine`, and `Document` models with Alembic migration `0004_invoices_documents.py` enforcing Postgres RLS. Verified in `tests/test_invoice_models.py`.
 - **Plan 2 Task 4 (`commit e57d4f5`)**: Created `app/services/duplicate.py` providing SHA-256 binary hash duplicate checks and active metadata checks. Verified in `tests/test_duplicate.py`.
 - **Plan 2 Task 5 (`commit b9d7171`)**: Built invoice intake API (`POST /invoices/upload`, `POST /invoices/json`, `GET /invoices`, `GET /invoices/{id}`, `GET /invoices/{id}/document`) with auto-vendor creation for e-invoices, audit recording, and duplicate blocking (409 Conflict). Verified in `tests/test_invoices.py`.
-- **Plan 2 Task 6**: Full test suite verification (20/20 tests passing) and documentation synchronization.
+- **Plan 2 Task 6 (`commit 617f8b2`)**: Full test suite verification (20/20 tests passing) and documentation synchronization.
 
 ## [2026-11-03] - Plan 1: Foundation Implementation Completed
 - **Task 1 (`commit e117c75`)**: Scaffolded project layout, `pyproject.toml`, `docker-compose.yml`, `.env.example`, `.gitignore`, `app/main.py` with `/health` endpoint, and `tests/test_health.py`.

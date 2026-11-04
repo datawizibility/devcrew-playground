@@ -37,4 +37,16 @@
   3. Plan 2 Task 3 (`729d0f9`): `Invoice`, `InvoiceLine`, `Document` data models and Alembic migration `0004_invoices_documents.py` with Postgres RLS isolation.
   4. Plan 2 Task 4 (`e57d4f5`): Duplicate detection service with SHA-256 binary hash matching and metadata collision detection.
   5. Plan 2 Task 5 (`b9d7171`): Intake REST API (`POST /invoices/upload`, `POST /invoices/json`, `GET /invoices`, `GET /invoices/{id}`, `GET /invoices/{id}/document`) with duplicate blocking (409 Conflict) and audit tracking.
-  6. Plan 2 Task 6: Full verification of 20 unit and integration tests (100% pass) and synchronized project documentation.
+  6. Plan 2 Task 6 (`617f8b2`): Full verification of 20 unit and integration tests (100% pass) and synchronized project documentation.
+
+### User
+> pls proceed
+
+### Assistant
+- Formulated and executed **Plan 3: AI Extraction & Confidence Scoring**:
+  1. Plan 3 Task 1 (`1117256`): Structured extraction schemas with `FieldConfidence[T]` and automated `is_low_confidence()` checks.
+  2. Plan 3 Task 2 (`2c14ffc`): Provider-agnostic multimodal LLM client adapter supporting Mock, Gemini, and OpenAI backends.
+  3. Plan 3 Task 3 (`85af100`): `VendorTemplate` model and Alembic migration `0005_vendor_templates.py` with Postgres RLS for layout training.
+  4. Plan 3 Task 4 (`a043044`): Extraction pipeline coordinator (`app/services/extraction.py`) performing multimodal extraction, line item extraction, vendor auto-linking, status routing, and audit logging.
+  5. Plan 3 Task 5 (`0c0f6e0`): Extraction API routes (`POST /invoices/{id}/extract`, `GET /invoices/{id}/extracted-data`, `POST /invoices/{id}/confirm`) with human override editing and template learning flywheel.
+  6. Plan 3 Task 6: Full verification of 27 unit and integration tests (100% pass) and synchronized project documentation.

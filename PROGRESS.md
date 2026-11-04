@@ -53,4 +53,11 @@
 - [x] Task 2 — commit 6800d76 (feat(erp): add accounting journal generator and Generic, Tally Prime, and SAP B1 ERP adapters)
 - [x] Task 3 — commit 254167a (feat(erp): add posting coordinator with status gating, double-entry execution, and audit logging)
 - [x] Task 4 — commit ce4c58f (feat(erp): expose ERP configuration, journal voucher preview, and invoice posting REST APIs)
-- [x] Task 5 — documentation and full suite verification (70/70 tests passing)
+- [x] Task 5 — commit 765e28b (docs: complete Plan 7 documentation, walkthrough, and progress tracking)
+
+## Plan 8: Operational Dashboards & Analytics
+- [x] Task 1 — commit c5c65c5 (feat(analytics): add AP queue, aging, and compliance schemas)
+- [x] Task 2 — commit c5c65c5 (feat(analytics): implement query service for queue pipeline, aging tiers, and statutory compliance)
+- [x] Task 3 — commit 198b725 (feat(analytics): expose AP queue overview, aging, and compliance REST endpoints)
+- [x] Task 4 — documentation, full suite verification (77/77 tests passing), and progress tracking
+

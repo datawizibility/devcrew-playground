@@ -21,7 +21,7 @@ Unlike global tools (Stampli, Tipalti) that lack Indian statutory compliance, an
 
 ---
 
-## 3. Implemented Modules (Phases 1, 2, & 3)
+## 3. Implemented Modules (Phases 1 through 8)
 
 ### A. Multi-Tenant Foundation & Security (Phase 1)
 - Tenant isolation enforced via PostgreSQL Row-Level Security (`FORCE ROW LEVEL SECURITY`) with session variable `app.tenant_id`.
@@ -137,3 +137,31 @@ Unlike global tools (Stampli, Tipalti) that lack Indian statutory compliance, an
   - `GET /invoices/{id}/journal-preview`: Preview balanced double-entry vouchers prior to ERP sync.
   - `POST /invoices/{id}/post-to-erp`: Trigger ERP sync and status transition.
   - `GET /invoices/{id}/erp-posting`: Query historical posting attempt logs.
+
+### H. Operational Dashboards & Analytics (Phase 8)
+- **AP Queue Pipeline Analytics**:
+  - Real-time aggregation of invoice counts and monetary liability grouped across all 11 lifecycle statuses (`intake`, `needs_review`, `extracted`, `compliance_failed`, `compliance_passed`, `matching_failed`, `matched`, `pending_approval`, `approved`, `posted`, `rejected`).
+  - Total invoices count and total outstanding payable liability (excluding rejected invoices).
+  - Touchless processing rate calculation: tracks proportion of invoices captured via e-invoices or learned vendor templates with zero manual intervention.
+- **5-Tier Financial Aging Summary**:
+  - Computes accounts payable aging relative to current date or an arbitrary `as_of_date`:
+    - `0_15_days`: Current liabilities.
+    - `16_30_days`: Standard payment cycle.
+    - `31_45_days`: Approaching statutory limits.
+    - `46_60_days`: Overdue liabilities.
+    - `over_60_days`: Long outstanding overdue balances.
+  - Summarizes invoice counts and total payable value per aging tier.
+- **Indian Statutory Compliance Analytics**:
+  - **MSME 43B(h) Countdown Monitor**:
+    - Evaluates payment countdown for Micro & Small enterprises.
+    - Segregates liability into `breached` (past due date, immediate disallowance risk), `warning` (<= 7 days remaining), and `safe` (> 7 days remaining).
+    - Summarizes total MSME liability at risk.
+  - **Input Tax Credit (ITC) at Risk**:
+    - Aggregates CGST, SGST, IGST, and total GST tax credits associated with invoices failing statutory compliance (e.g. inactive supplier GSTINs or POS misclassifications).
+  - **TDS Quarterly Breakdown**:
+    - Summarizes statutory withholding amounts and invoice counts grouped by section code (`194C`, `194J`, `194I`, `194Q`, `SEC_393`).
+- **REST Endpoints**:
+  - `GET /analytics/overview`: Real-time queue summary, total payable, and touchless processing percentage.
+  - `GET /analytics/aging`: 5-tier financial aging breakdown with optional `as_of_date` query filter.
+  - `GET /analytics/compliance`: Indian statutory dashboards covering MSME 43B(h) countdowns, ITC-at-risk, and TDS quarterly withholding.
+

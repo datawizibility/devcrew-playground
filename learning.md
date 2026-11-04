@@ -41,3 +41,9 @@
 - **Tally XML Debit/Credit Sign Inversion**: In Tally Prime XML schema (`<ALLLEDGERENTRIES.LIST>`), debit entries must have `<ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>` with a negative amount value (`-amount`), whereas credit entries carry `<ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>` with positive amount values. Adhering to this convention is necessary for vouchers to import seamlessly without debit/credit imbalance errors.
 - **Pydantic Model Validation from Internal Data Models**: When returning responses in FastAPI using `response_model`, converting internal domain models (like `JournalVoucher`) requires `model_config = ConfigDict(from_attributes=True)` on the response schema. Without this, Pydantic 2.x raises validation errors expecting a dict instead of an object instance.
 - **Post-Approval Gating**: Enforcing that only invoices with `status == "approved"` can be posted to ERP prevents draft, un-verified, or compliance-rejected bills from contaminating general ledgers. Successful posting locks the invoice into terminal state `status = "posted"`.
+
+## Operational Dashboards & Analytics Discoveries (Plan 8)
+- **Deterministic Multi-Tier Aging Buckets**: Computing aging buckets dynamically against an optional `as_of_date` allows retroactive audits and month-end close simulations without mutating static database timestamps.
+- **ITC at Risk Quantification**: Invoices in `compliance_failed` status directly quantify Input Tax Credit (ITC) at risk of denial by the GST portal. Aggregating line-level CGST, SGST, and IGST breakdowns gives CFOs an instant balance-sheet view of recoverable tax credits.
+- **Zero-Fabrication Touchless Metric**: Tracking touchless processing via verifiable capture flags (`is_e_invoice=True` or `template_matched=True` with no manual field overrides) provides an auditable operational KPI of automation efficiency.
+

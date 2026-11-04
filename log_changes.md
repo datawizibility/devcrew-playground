@@ -1,5 +1,10 @@
 # Log Changes
 
+## [2026-11-04] - Plan 8: Operational Dashboards & Analytics Completed
+- **Plan 8 Task 1 & 2 (`commit c5c65c5`)**: Implemented analytics schemas (`app/schemas/analytics.py`) and analytics query service (`app/services/analytics.py`) covering AP queue pipeline metrics, touchless processing rate, 5-tier financial aging summary, MSME Section 43B(h) countdowns, ITC at risk, and TDS quarterly withholding. Verified in `tests/test_analytics_service.py`.
+- **Plan 8 Task 3 (`commit 198b725`)**: Exposed REST endpoints (`GET /analytics/overview`, `GET /analytics/aging`, `GET /analytics/compliance`) with tenant RLS isolation and registered router in `app/main.py`. Verified in `tests/test_analytics_api.py`.
+- **Plan 8 Task 4**: Full test suite verification (77/77 tests passing, 0 failures) and complete documentation synchronization.
+
 ## [2026-11-04] - Plan 7: ERP Integration Bridge Completed
 - **Plan 7 Task 1 (`commit 7eb183b`)**: Implemented `ErpConfig` and `ErpPosting` models with Alembic migration `0009_erp_bridge.py` enforcing Postgres RLS. Verified in `tests/test_erp_models.py`.
 - **Plan 7 Task 2 (`commit 6800d76`)**: Added balanced double-entry accounting journal generator (`generate_journal_voucher`) and pluggable ERP adapters (`GenericJsonAdapter`, `GenericCsvAdapter`, `TallyPrimeAdapter`, `SapBusinessOneAdapter`). Verified in `tests/test_erp_adapters.py`.

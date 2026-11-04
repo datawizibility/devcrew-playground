@@ -6,7 +6,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Invoice, Vendor
-from app.models.compliance import ComplianceResult, ValidationRuleConfig
+from app.models.compliance import ComplianceResult, TdsRateTable, ValidationRuleConfig
 from app.services.audit import record_audit
 from app.services.compliance.gstn import (
     GSTNClient,
@@ -17,7 +17,34 @@ from app.services.compliance.gstn import (
 )
 from app.services.compliance.irp import IRPClient, MockIRPClient, validate_irn_format
 from app.services.compliance.msme import evaluate_msme_status
-from app.services.compliance.tds import calculate_tds_deduction
+from app.services.compliance.tds import TdsRateConfig, calculate_tds_deduction
+
+
+def resolve_recipient_gstin(invoice: Invoice) -> str | None:
+    """Extracts recipient/buyer GSTIN across OCR extraction, e-invoice, and metadata payloads."""
+    meta = invoice.raw_metadata or {}
+    # 1. Direct metadata keys
+    gstin = meta.get("recipient_gstin") or meta.get("buyer_gstin")
+    if gstin and isinstance(gstin, str):
+        return gstin.strip().upper()
+
+    # 2. E-invoice standard BuyerDtls
+    buyer_dtls = meta.get("BuyerDtls")
+    if isinstance(buyer_dtls, dict):
+        bgstin = buyer_dtls.get("Gstin") or buyer_dtls.get("gstin")
+        if bgstin and isinstance(bgstin, str):
+            return bgstin.strip().upper()
+
+    # 3. Document OCR extraction payload (header.buyer_gstin.value)
+    header = meta.get("header")
+    if isinstance(header, dict):
+        bgstin_obj = header.get("buyer_gstin")
+        if isinstance(bgstin_obj, dict):
+            bgstin = bgstin_obj.get("value")
+            if bgstin and isinstance(bgstin, str):
+                return bgstin.strip().upper()
+
+    return None
 
 
 async def run_compliance_gate(
@@ -145,7 +172,7 @@ async def run_compliance_gate(
     rule_pos = cfg_map.get("POS_TAX_TYPE")
     if not rule_pos or rule_pos.is_enabled:
         severity = rule_pos.severity if rule_pos else "BLOCK"
-        recipient_gstin = (invoice.raw_metadata or {}).get("recipient_gstin")
+        recipient_gstin = resolve_recipient_gstin(invoice)
         supplier_gstin = vendor.gstin if vendor else None
 
         if supplier_gstin and recipient_gstin:
@@ -273,10 +300,45 @@ async def run_compliance_gate(
         taxable_amt = invoice.taxable_amount or Decimal("0.00")
         pan = vendor.pan if vendor else None
 
+        # Resolve TDS section from metadata, rule configuration, or default 194C
+        meta = invoice.raw_metadata or {}
+        tds_rule_params = rule_tds.parameters if rule_tds else {}
+        target_section = (
+            str(meta.get("tds_section") or meta.get("section_code") or tds_rule_params.get("default_section") or "194C")
+            .upper()
+            .strip()
+        )
+
+        # Query tenant-specific TdsRateTable
+        tds_rate_row = (
+            (
+                await session.execute(
+                    select(TdsRateTable).where(
+                        TdsRateTable.tenant_id == tenant_id,
+                        TdsRateTable.section_code == target_section,
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+
+        custom_rate_cfg = None
+        if tds_rate_row:
+            custom_rate_cfg = TdsRateConfig(
+                section_code=tds_rate_row.section_code,
+                new_section_code_2025=tds_rate_row.new_section_code_2025,
+                nature_of_payment=tds_rate_row.nature_of_payment,
+                rate_individual=tds_rate_row.rate_individual,
+                rate_company=tds_rate_row.rate_company,
+                threshold_amount=tds_rate_row.threshold_amount,
+            )
+
         tds_calc = calculate_tds_deduction(
             taxable_amount=taxable_amt,
-            section_code="194C",
+            section_code=target_section,
             pan=pan,
+            custom_rate_config=custom_rate_cfg,
         )
 
         has_missing_pan = pan is None or tds_calc.entity_type == "UNKNOWN"

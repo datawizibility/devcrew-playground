@@ -125,12 +125,36 @@ def calculate_tds_deduction(
     clean_pan = pan.strip().upper() if pan else None
     entity_type = determine_entity_type_from_pan(clean_pan)
 
-    # 1. Higher deduction if PAN is absent (Section 206AA)
+    # 1. Standard statutory rate configuration lookup
+    rate_cfg = custom_rate_config or DEFAULT_TDS_RATES.get(
+        section_code.upper(),
+        DEFAULT_TDS_RATES["194C"],
+    )
+
+    # 2. Statutory threshold exemption check
+    if rate_cfg.threshold_amount > Decimal("0.00") and taxable_amount < rate_cfg.threshold_amount:
+        return TdsCalculationResult(
+            section_code=rate_cfg.section_code,
+            new_section_code_2025=rate_cfg.new_section_code_2025,
+            nature_of_payment=rate_cfg.nature_of_payment,
+            taxable_amount=taxable_amount,
+            pan=clean_pan,
+            entity_type=entity_type,
+            applicable_rate=Decimal("0.00"),
+            tds_amount=Decimal("0.00"),
+            net_payable_amount=taxable_amount,
+            message=(
+                f"Statutory threshold exemption under Section {rate_cfg.section_code}: "
+                f"Taxable amount ₹{taxable_amount} is below statutory threshold ₹{rate_cfg.threshold_amount}"
+            ),
+        )
+
+    # 3. Higher deduction if PAN is absent (Section 206AA)
     if not clean_pan or entity_type == "UNKNOWN":
         higher_rate = Decimal("20.00")
         tds_amount = (taxable_amount * (higher_rate / Decimal(100))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         return TdsCalculationResult(
-            section_code=section_code,
+            section_code=rate_cfg.section_code,
             new_section_code_2025="393_206AA",
             nature_of_payment="Deduction at higher rate for missing/invalid PAN",
             taxable_amount=taxable_amount,
@@ -142,13 +166,13 @@ def calculate_tds_deduction(
             message="Section 206AA applied: 20% higher deduction due to missing or invalid PAN",
         )
 
-    # 2. Lower deduction certificate under Section 197
+    # 4. Lower deduction certificate under Section 197
     if lower_deduction_certificate and lower_deduction_rate is not None:
         tds_amount = (taxable_amount * (lower_deduction_rate / Decimal(100))).quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
         return TdsCalculationResult(
-            section_code=section_code,
+            section_code=rate_cfg.section_code,
             new_section_code_2025="393_197",
             nature_of_payment="Lower/Nil deduction certificate under Section 197",
             taxable_amount=taxable_amount,
@@ -162,12 +186,7 @@ def calculate_tds_deduction(
             message=f"Lower deduction certificate {lower_deduction_certificate} applied at {lower_deduction_rate}%",
         )
 
-    # 3. Standard statutory rate lookup
-    rate_cfg = custom_rate_config or DEFAULT_TDS_RATES.get(
-        section_code.upper(),
-        DEFAULT_TDS_RATES["194C"],
-    )
-
+    # 5. Standard rate calculation based on entity type
     if entity_type in ("INDIVIDUAL", "HUF"):
         rate = rate_cfg.rate_individual
     else:

@@ -1,5 +1,9 @@
 # Log Changes
 
+## [2026-11-04] - User & Operations Manual Authored
+- **USER_MANUAL.md (`commit d816043`)**: Authored comprehensive operations guide detailing system overview, user roles, 8-step AP lifecycle tutorial with Swagger UI / curl walkthroughs, Indian statutory compliance checks, 3-way matching, multi-tier approvals, ERP posting, GSTR-2B reconciliation, and troubleshooting.
+
+
 ## [2026-11-04] - Independent Quality Control & Production Hardening Completed
 - **Phase 1: Approval & Authorization (C1, C2, C3) (`commit 360e008`)**:
   - Enforced RBAC check (`approver_role == actor_role or actor_role == 'admin'`) in `workflow/engine.py` and added `require_role` dependency in `api/deps.py`.

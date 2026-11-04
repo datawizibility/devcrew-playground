@@ -157,5 +157,27 @@
 - Verified full test suite: **106 passed in 29.83s, 0 failures, 0 skips, Ruff 100% clean across 149 files**.
 - Synchronized all tracking documentation (`PROGRESS.md`, `walkthrough.md`, `learning.md`, `log_changes.md`, `chat_history.md`).
 
+### User
+> can you open the tool
+
+### Assistant
+- Verified PostgreSQL 17 service and applied database migrations up to `0013_security_grants.py`.
+- Launched Uvicorn API server daemon on `http://127.0.0.1:8000`.
+- Opened interactive OpenAPI Swagger documentation in the default browser at `http://127.0.0.1:8000/docs`.
+- Rendered interactive SmartAP Operations Cockpit widget with live health checks and status indicators.
+
+### User
+> Is there any user manual, I am still not sure how to use this tool
+
+### Assistant
+- Authored comprehensive, step-by-step [USER_MANUAL.md](file:///d:/AAAA_MYPROJECT/AP_Payable/USER_MANUAL.md) covering:
+  - System Overview & Core Moats (Zero-OCR e-invoicing, POS tax routing, MSME 43B(h) countdowns, dynamic TDS).
+  - Quick Start & Swagger UI authorization.
+  - User roles & security permissions.
+  - 8-step end-to-end tutorial from tenant bootstrap to ERP double-entry posting.
+  - GSTR-2B ITC reconciliation and financial aging analytics.
+  - Immutable audit trail inspection and troubleshooting guide.
+
+
 
 

@@ -96,7 +96,7 @@ Follow these steps in **Swagger UI** (`http://127.0.0.1:8000/docs`) to run an in
 2. Enter the bootstrap payload:
    ```json
    {
-     "company_name": "Acme Industries India Pvt Ltd",
+     "name": "Acme Industries India Pvt Ltd",
      "admin_email": "admin@acme.test",
      "admin_password": "Password123!"
    }

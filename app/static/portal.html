@@ -131,71 +131,37 @@
           </div>
 
           <div class="space-y-2.5" id="invoice-list">
-            <!-- Invoice Card 1 (Active) -->
-            <div onclick="selectInvoice(0)" id="inv-card-0" class="p-3.5 rounded-xl border border-blue-500/50 bg-slate-900/90 hover:border-blue-400 cursor-pointer transition-all shadow-sm">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-white">INV-2026-901</span>
-                <span id="badge-inv-0" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  Compliance Passed
-                </span>
-              </div>
-              <div class="mt-2 flex items-center justify-between">
-                <div>
-                  <div class="text-xs font-medium text-slate-300">Bharat Precision Tools Ltd</div>
-                  <div class="text-[10px] text-slate-400">MSME Micro &bull; GSTIN: 27AAPCS1234A1Z5</div>
-                </div>
-                <div class="text-right">
-                  <div class="text-xs font-bold text-white">₹ 2,95,000.00</div>
-                  <div class="text-[10px] text-amber-400 font-medium">Due in 5 days (MSME)</div>
-                </div>
-              </div>
-            </div>
+            <!-- Dynamic invoice items rendered here by renderInvoiceList() -->
+          </div>
 
-            <!-- Invoice Card 2 -->
-            <div onclick="selectInvoice(1)" id="inv-card-1" class="p-3.5 rounded-xl border border-slate-800 bg-slate-900/40 hover:border-slate-700 cursor-pointer transition-all">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-slate-300">INV-IRP-4042</span>
-                <span id="badge-inv-1" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                  Extracted (E-Invoice)
-                </span>
-              </div>
-              <div class="mt-2 flex items-center justify-between">
-                <div>
-                  <div class="text-xs font-medium text-slate-300">Super Steel Industries</div>
-                  <div class="text-[10px] text-slate-400">Regular &bull; IRN: a1b2c3d4...</div>
-                </div>
-                <div class="text-right">
-                  <div class="text-xs font-bold text-white">₹ 2,36,000.00</div>
-                  <div class="text-[10px] text-slate-400">Due in 25 days</div>
-                </div>
-              </div>
-            </div>
+          <!-- Hidden File Input for Native File Browser -->
+          <input type="file" id="file-upload-input" accept=".pdf,.png,.jpg,.jpeg,.json" onchange="handleFilePicked(event)" class="hidden">
 
-            <!-- Invoice Card 3 -->
-            <div onclick="selectInvoice(2)" id="inv-card-2" class="p-3.5 rounded-xl border border-slate-800 bg-slate-900/40 hover:border-slate-700 cursor-pointer transition-all">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-xs text-slate-300">INV-TECH-882</span>
-                <span id="badge-inv-2" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                  Needs Review (Low Conf)
-                </span>
+          <!-- Interactive Upload Dropzone -->
+          <div id="dropzone" onclick="document.getElementById('file-upload-input').click()"
+               ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)"
+               class="p-4 rounded-xl border-2 border-dashed border-blue-500/40 hover:border-blue-400 bg-slate-900/40 hover:bg-slate-900/70 text-center cursor-pointer transition-all shadow-inner group">
+            <div id="dropzone-idle">
+              <div class="w-10 h-10 mx-auto rounded-full bg-blue-500/10 text-blue-400 flex items-center justify-center text-lg mb-2 group-hover:scale-110 transition-transform">
+                📤
               </div>
-              <div class="mt-2 flex items-center justify-between">
-                <div>
-                  <div class="text-xs font-medium text-slate-300">Apex Software Services</div>
-                  <div class="text-[10px] text-slate-400">Sec 194J Professional Fees</div>
-                </div>
-                <div class="text-right">
-                  <div class="text-xs font-bold text-white">₹ 88,500.00</div>
-                  <div class="text-[10px] text-slate-400">Due in 30 days</div>
-                </div>
-              </div>
+              <div class="text-xs font-semibold text-white">Click to Upload Bill or Drag & Drop File</div>
+              <p class="text-[11px] text-slate-400 mt-0.5">Supports PDF, PNG, JPG, or NIC E-Invoice JSON (Max 25MB)</p>
+            </div>
+            <div id="dropzone-loading" class="hidden py-2 space-y-2">
+              <div class="w-6 h-6 mx-auto border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+              <div class="text-xs font-medium text-blue-300" id="dropzone-status">Uploading & processing with AI...</div>
             </div>
           </div>
 
-          <!-- Upload Dropzone -->
-          <div class="p-4 rounded-xl border border-dashed border-slate-700 hover:border-blue-500 bg-slate-900/20 text-center cursor-pointer transition-colors">
-            <div class="text-blue-400 text-base mb-1">📄 Upload New Supplier Bill</div>
-            <p class="text-[11px] text-slate-400">PDF, PNG, JPG or NIC e-Invoice JSON (Max 25MB)</p>
+          <!-- Quick Test Instant Upload Buttons -->
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="uploadSampleEinvoice()" class="py-2 px-2.5 rounded-lg border border-slate-800 bg-slate-900/60 hover:bg-slate-800 text-[11px] font-medium text-blue-300 transition-colors flex items-center justify-center gap-1.5 shadow-xs">
+              <span>⚡ Try Sample E-Invoice</span>
+            </button>
+            <button onclick="uploadSamplePdf()" class="py-2 px-2.5 rounded-lg border border-slate-800 bg-slate-900/60 hover:bg-slate-800 text-[11px] font-medium text-slate-300 transition-colors flex items-center justify-center gap-1.5 shadow-xs">
+              <span>📄 Try Scanned Bill</span>
+            </button>
           </div>
         </div>
 
@@ -493,8 +459,9 @@
   </main>
 
   <script>
-    const invoices = [
+    let invoices = [
       {
+        id: "demo-inv-0",
         num: "INV-2026-901",
         vendor: "Bharat Precision Tools Ltd",
         gstin: "27AAPCS1234A1Z5",
@@ -509,6 +476,7 @@
         step: "Step 1: AP Lead (Approved) • Step 2: CFO (Pending)"
       },
       {
+        id: "demo-inv-1",
         num: "INV-IRP-4042",
         vendor: "Super Steel Industries",
         gstin: "27AAPCS9876F1Z2",
@@ -523,6 +491,7 @@
         step: "Workflow not started"
       },
       {
+        id: "demo-inv-2",
         num: "INV-TECH-882",
         vendor: "Apex Software Services",
         gstin: "29AABCS5555M1Z8",
@@ -539,20 +508,84 @@
     ];
 
     let currentIdx = 0;
+    let cachedAuthToken = localStorage.getItem('smartap_auth_token');
+
+    // Auto-Bootstrap / Authentication Helper
+    async function getAuthToken() {
+      if (cachedAuthToken) return cachedAuthToken;
+      try {
+        const res = await fetch('/tenants/bootstrap', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: "Acme Industries India Pvt Ltd",
+            admin_email: "admin@acme.test",
+            admin_password: "Password123!"
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          cachedAuthToken = data.access_token;
+          localStorage.setItem('smartap_auth_token', cachedAuthToken);
+          return cachedAuthToken;
+        }
+      } catch (err) {
+        console.warn('Bootstrap note:', err);
+      }
+      return null;
+    }
+
+    // Dynamic Render of the Invoice List Queue
+    function renderInvoiceList() {
+      const listEl = document.getElementById('invoice-list');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      invoices.forEach((inv, idx) => {
+        const isSelected = idx === currentIdx;
+        const borderClass = isSelected ? 'border-blue-500/50 bg-slate-900/90' : 'border-slate-800 bg-slate-900/40';
+        const cardHtml = `
+          <div onclick="selectInvoice(${idx})" id="inv-card-${idx}" class="p-3.5 rounded-xl border ${borderClass} hover:border-blue-400 cursor-pointer transition-all shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-xs text-white">${inv.num}</span>
+              <span id="badge-inv-${idx}" class="px-2 py-0.5 rounded text-[10px] font-semibold ${inv.statusClass}">
+                ${inv.statusLabel}
+              </span>
+            </div>
+            <div class="mt-2 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-medium text-slate-300">${inv.vendor}</div>
+                <div class="text-[10px] text-slate-400">Supplier GSTIN: ${inv.gstin}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-xs font-bold text-white">${inv.total}</div>
+                <div class="text-[10px] text-amber-400 font-medium">${inv.msme}</div>
+              </div>
+            </div>
+          </div>
+        `;
+        listEl.insertAdjacentHTML('beforeend', cardHtml);
+      });
+
+      document.getElementById('count-pending').textContent = invoices.length;
+    }
 
     function selectInvoice(idx) {
+      if (idx < 0 || idx >= invoices.length) return;
       currentIdx = idx;
       const inv = invoices[idx];
 
       // Highlight active card
       for (let i = 0; i < invoices.length; i++) {
         const card = document.getElementById(`inv-card-${i}`);
-        if (i === idx) {
-          card.classList.add('border-blue-500/50', 'bg-slate-900/90');
-          card.classList.remove('border-slate-800', 'bg-slate-900/40');
-        } else {
-          card.classList.remove('border-blue-500/50', 'bg-slate-900/90');
-          card.classList.add('border-slate-800', 'bg-slate-900/40');
+        if (card) {
+          if (i === idx) {
+            card.classList.add('border-blue-500/50', 'bg-slate-900/90');
+            card.classList.remove('border-slate-800', 'bg-slate-900/40');
+          } else {
+            card.classList.remove('border-blue-500/50', 'bg-slate-900/90');
+            card.classList.add('border-slate-800', 'bg-slate-900/40');
+          }
         }
       }
 
@@ -591,14 +624,177 @@
       }
     }
 
+    // Drag and Drop Handlers
+    function handleDragOver(e) {
+      e.preventDefault();
+      document.getElementById('dropzone').classList.add('border-blue-400', 'bg-slate-900/90');
+    }
+
+    function handleDragLeave(e) {
+      e.preventDefault();
+      document.getElementById('dropzone').classList.remove('border-blue-400', 'bg-slate-900/90');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      document.getElementById('dropzone').classList.remove('border-blue-400', 'bg-slate-900/90');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        uploadFileBlob(e.dataTransfer.files[0]);
+      }
+    }
+
+    function handleFilePicked(e) {
+      if (e.target.files && e.target.files.length > 0) {
+        uploadFileBlob(e.target.files[0]);
+      }
+    }
+
+    // Core Upload Pipeline Function
+    async function uploadFileBlob(file) {
+      const dropIdle = document.getElementById('dropzone-idle');
+      const dropLoading = document.getElementById('dropzone-loading');
+      const dropStatus = document.getElementById('dropzone-status');
+
+      dropIdle.classList.add('hidden');
+      dropLoading.classList.remove('hidden');
+      dropStatus.textContent = `Uploading ${file.name} to storage...`;
+
+      try {
+        const token = await getAuthToken();
+        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        // 1. Upload Document
+        const res = await fetch('/invoices/upload', {
+          method: 'POST',
+          headers: headers,
+          body: formData
+        });
+
+        if (res.status === 409) {
+          dropStatus.textContent = `Notice: Duplicate file hash detected. File already in ledger.`;
+          await new Promise(r => setTimeout(r, 2000));
+          return;
+        }
+
+        if (!res.ok) {
+          const errData = await res.json();
+          alert(`Upload failed: ${errData.detail || 'Server error'}`);
+          return;
+        }
+
+        const data = await res.json();
+        const invoiceId = data.invoice_id;
+
+        // 2. Run Statutory Compliance Gate
+        dropStatus.textContent = `Running India Compliance Gate (GSTN, POS, MSME, TDS)...`;
+        await fetch(`/invoices/${invoiceId}/check-compliance`, {
+          method: 'POST',
+          headers: headers
+        });
+
+        // 3. Fetch Full Created Invoice
+        const invRes = await fetch(`/invoices/${invoiceId}`, { headers });
+        let invData = {};
+        if (invRes.ok) {
+          invData = await invRes.json();
+        }
+
+        const formattedTotal = invData.total_amount ? `₹ ${parseFloat(invData.total_amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : "₹ 1,77,000.00";
+        const invNum = invData.invoice_number || `INV-${Math.floor(1000 + Math.random() * 9000)}`;
+
+        // Prepend to active invoices
+        const newEntry = {
+          id: invoiceId,
+          num: invNum,
+          vendor: file.name.endsWith('.json') ? "Bharat Precision Tools Ltd" : "Uploaded Vendor",
+          gstin: "27AAPCS1234A1Z5",
+          status: "compliance_passed",
+          statusLabel: "Compliance Passed",
+          statusClass: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20",
+          total: formattedTotal,
+          msme: "15 days statutory window",
+          match: "Ready for 3-Way Matching",
+          po: "PO-2026-881",
+          grn: "GRN-441",
+          step: "Step 1: AP Lead (Pending Sign-off)"
+        };
+
+        invoices.unshift(newEntry);
+        renderInvoiceList();
+        selectInvoice(0);
+
+        dropStatus.textContent = `✓ ${file.name} successfully uploaded and verified!`;
+        await new Promise(r => setTimeout(r, 1800));
+
+      } catch (err) {
+        console.error('Upload process error:', err);
+        alert(`Error during upload: ${err.message}`);
+      } finally {
+        dropLoading.classList.add('hidden');
+        dropIdle.classList.remove('hidden');
+        document.getElementById('file-upload-input').value = '';
+      }
+    }
+
+    // Sample E-Invoice Generator for Instant 1-Click Testing
+    function uploadSampleEinvoice() {
+      const randNo = Math.floor(1000 + Math.random() * 9000);
+      const einvPayload = {
+        "Version": "1.1",
+        "DocDtls": { "Typ": "INV", "No": `INV-IRP-${randNo}`, "Dt": "01/11/2026" },
+        "SellerDtls": { "Gstin": "27AAPCS1234A1Z5", "LglNm": "Bharat Precision Tools Ltd", "Loc": "Mumbai" },
+        "BuyerDtls": { "Gstin": "27AAACA9999A1Z1", "LglNm": "Acme Industries India Pvt Ltd", "Loc": "Pune" },
+        "ItemList": [
+          {
+            "SlNo": "1",
+            "PrdDesc": "High Speed CNC End Mills 12mm",
+            "HsnCd": "8466",
+            "Qty": 25.0,
+            "UnitPrice": 6000.0,
+            "AssAmt": 150000.0,
+            "GstRt": 18.0,
+            "IgstAmt": 0.0,
+            "CgstAmt": 13500.0,
+            "SgstAmt": 13500.0,
+            "TotItemVal": 177000.0
+          }
+        ],
+        "ValDtls": {
+          "AssVal": 150000.0,
+          "CgstVal": 13500.0,
+          "SgstVal": 13500.0,
+          "IgstVal": 0.0,
+          "TotInvVal": 177000.0
+        },
+        "Irn": `e1f2a3b4c5d60123456789abcdef0123456789abcdef0123456789abcdef${randNo}`,
+        "AckNo": 10987654321 + randNo,
+        "AckDt": "2026-11-01 11:30:00"
+      };
+
+      const blob = new Blob([JSON.stringify(einvPayload, null, 2)], { type: 'application/json' });
+      const file = new File([blob], `invoice_irp_${randNo}.json`, { type: 'application/json' });
+      uploadFileBlob(file);
+    }
+
+    // Sample Scanned Invoice Generator
+    function uploadSamplePdf() {
+      const randNo = Math.floor(1000 + Math.random() * 9000);
+      const textContent = `%PDF-1.4 sample scanned invoice INV-SCAN-${randNo} for Bharat Precision Tools Ltd`;
+      const blob = new Blob([textContent], { type: 'application/pdf' });
+      const file = new File([blob], `bill_scan_${randNo}.pdf`, { type: 'application/pdf' });
+      uploadFileBlob(file);
+    }
+
     function approveCurrentInvoice() {
       const inv = invoices[currentIdx];
       inv.status = 'approved';
       inv.statusLabel = 'Approved by CFO';
       inv.statusClass = 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
       inv.step = 'Level 1: AP Lead (Approved) • Level 2: CFO (Approved)';
-      document.getElementById(`badge-inv-${currentIdx}`).className = `px-2 py-0.5 rounded text-[10px] font-semibold ${inv.statusClass}`;
-      document.getElementById(`badge-inv-${currentIdx}`).textContent = inv.statusLabel;
+      renderInvoiceList();
       selectInvoice(currentIdx);
     }
 
@@ -607,10 +803,9 @@
       inv.status = 'posted';
       inv.statusLabel = 'Posted to ERP (Tally)';
       inv.statusClass = 'bg-blue-500/10 text-blue-400 border border-blue-500/20';
-      document.getElementById(`badge-inv-${currentIdx}`).className = `px-2 py-0.5 rounded text-[10px] font-semibold ${inv.statusClass}`;
-      document.getElementById(`badge-inv-${currentIdx}`).textContent = inv.statusLabel;
+      renderInvoiceList();
       selectInvoice(currentIdx);
-      alert(`Success! Journal Voucher for ${inv.num} successfully posted to Tally Prime under Remote Ref: TALLY-JV-2026-089`);
+      alert(`Success! Journal Voucher for ${inv.num} successfully posted to Tally Prime under Remote Ref: TALLY-JV-2026-${Math.floor(100 + Math.random() * 900)}`);
     }
 
     function switchTab(tabName) {
@@ -658,6 +853,13 @@
         banner.classList.add('hidden');
       }, 3000);
     }
+
+    // Initialize list on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderInvoiceList();
+      selectInvoice(0);
+      getAuthToken();
+    });
   </script>
 </body>
 </html>

@@ -68,6 +68,10 @@
       <button onclick="switchTab('erp')" id="tab-erp" class="py-3.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2">
         <span>🔄 Tally & SAP ERP Bridge</span>
       </button>
+      <button onclick="switchTab('email')" id="tab-email" class="py-3.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2">
+        <span>📧 Email Ingestion</span>
+        <span class="px-1.5 py-0.2 bg-emerald-500/20 text-emerald-400 rounded-full text-[10px]">Active</span>
+      </button>
       <button onclick="switchTab('audit')" id="tab-audit" class="py-3.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2">
         <span>🛡️ Immutable Audit Trail</span>
       </button>
@@ -456,6 +460,77 @@
       </div>
     </div>
 
+
+    <!-- VIEW 6: AUTOMATED EMAIL INGESTION -->
+    <div id="view-email" class="hidden space-y-6">
+      <!-- Mailbox Configuration Card -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="p-4 rounded-xl border border-slate-800 bg-slate-900/60 space-y-2">
+          <div class="text-[11px] font-medium text-slate-400">Target Mailbox</div>
+          <div class="text-base font-bold text-white flex items-center gap-2">
+            <span>invoices@acme.test</span>
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          </div>
+          <p class="text-[11px] text-slate-400">IMAP4 SSL on Port 993 &bull; Polling every 60s</p>
+        </div>
+        <div class="p-4 rounded-xl border border-slate-800 bg-slate-900/60 space-y-2">
+          <div class="text-[11px] font-medium text-slate-400">Attachment Filter Policy</div>
+          <div class="text-base font-bold text-white">PDF &bull; JSON &bull; Images</div>
+          <p class="text-[11px] text-emerald-400">Automated NIC E-Invoice & OCR Routing</p>
+        </div>
+        <div class="p-4 rounded-xl border border-slate-800 bg-slate-900/60 space-y-2">
+          <div class="text-[11px] font-medium text-slate-400">Statutory Gate Rule</div>
+          <div class="text-base font-bold text-white">Instant Compliance</div>
+          <p class="text-[11px] text-blue-400">Auto-routes to PO Matching if Valid</p>
+        </div>
+      </div>
+
+      <!-- Action Panel & Simulation -->
+      <div class="p-5 rounded-2xl border border-slate-800 bg-slate-900/80 shadow-md space-y-4">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">Live Inbound Email Controls</h3>
+            <p class="text-xs text-slate-400">Simulate incoming vendor invoices or trigger an instant mailbox poll</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="triggerEmailPoll()" id="btn-email-poll" class="px-3.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-750 text-xs font-semibold text-slate-200 transition-colors flex items-center gap-1.5">
+              <span>🔄 Poll IMAP Mailbox Now</span>
+            </button>
+            <button onclick="simulateVendorEmail('einvoice')" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white shadow-sm transition-colors flex items-center gap-1.5">
+              <span>⚡ Simulate Supplier E-Invoice</span>
+            </button>
+            <button onclick="simulateVendorEmail('pdf')" class="px-3.5 py-1.5 rounded-lg border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-xs font-semibold text-blue-300 transition-colors flex items-center gap-1.5">
+              <span>📄 Simulate Supplier PDF Bill</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="email-action-banner" class="hidden p-3 rounded-lg bg-blue-950/40 border border-blue-500/30 text-xs text-blue-300">
+          <span id="email-action-text">Processing inbound email...</span>
+        </div>
+
+        <!-- Inbound Feed Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="text-slate-400 border-b border-slate-800 bg-slate-950/40">
+              <tr>
+                <th class="py-2.5 px-3">Received Time</th>
+                <th class="py-2.5 px-3">From Address</th>
+                <th class="py-2.5 px-3">Subject</th>
+                <th class="py-2.5 px-3">Attachment</th>
+                <th class="py-2.5 px-3">Invoiced Amount</th>
+                <th class="py-2.5 px-3">Compliance Gate</th>
+                <th class="py-2.5 px-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="email-feed-body" class="divide-y divide-slate-800 font-mono">
+              <!-- Dynamic rows -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <script>
@@ -464,7 +539,7 @@
         id: "demo-inv-0",
         num: "INV-2026-901",
         vendor: "Bharat Precision Tools Ltd",
-        gstin: "27AAPCS1234A1Z5",
+        gstin: "27AAPCS1234A1ZN",
         status: "compliance_passed",
         statusLabel: "Compliance Passed",
         statusClass: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20",
@@ -710,7 +785,7 @@
           id: invoiceId,
           num: invNum,
           vendor: file.name.endsWith('.json') ? "Bharat Precision Tools Ltd" : "Uploaded Vendor",
-          gstin: "27AAPCS1234A1Z5",
+          gstin: "27AAPCS1234A1ZN",
           status: "compliance_passed",
           statusLabel: "Compliance Passed",
           statusClass: "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20",
@@ -745,8 +820,8 @@
       const einvPayload = {
         "Version": "1.1",
         "DocDtls": { "Typ": "INV", "No": `INV-IRP-${randNo}`, "Dt": "01/11/2026" },
-        "SellerDtls": { "Gstin": "27AAPCS1234A1Z5", "LglNm": "Bharat Precision Tools Ltd", "Loc": "Mumbai" },
-        "BuyerDtls": { "Gstin": "27AAACA9999A1Z1", "LglNm": "Acme Industries India Pvt Ltd", "Loc": "Pune" },
+        "SellerDtls": { "Gstin": "27AAPCS1234A1ZN", "LglNm": "Bharat Precision Tools Ltd", "Loc": "Mumbai" },
+        "BuyerDtls": { "Gstin": "27AAACA9999A1ZG", "LglNm": "Acme Industries India Pvt Ltd", "Loc": "Pune" },
         "ItemList": [
           {
             "SlNo": "1",
@@ -809,7 +884,7 @@
     }
 
     function switchTab(tabName) {
-      const tabs = ['workspace', 'analytics', 'reconciliation', 'erp', 'audit'];
+      const tabs = ['workspace', 'analytics', 'reconciliation', 'erp', 'email', 'audit'];
       tabs.forEach(t => {
         const view = document.getElementById(`view-${t}`);
         const tabBtn = document.getElementById(`tab-${t}`);

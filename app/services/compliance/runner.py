@@ -5,7 +5,7 @@ from decimal import Decimal
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Invoice, Vendor
+from app.models import Invoice, InvoiceLine, Vendor
 from app.models.compliance import ComplianceResult, TdsRateTable, ValidationRuleConfig
 from app.services.audit import record_audit
 from app.services.compliance.gstn import (
@@ -65,10 +65,17 @@ async def run_compliance_gate(
     if irp_client is None:
         irp_client = MockIRPClient()
 
-    # Load invoice with lines
+    # Load invoice
     invoice = await session.get(Invoice, invoice_id)
     if not invoice or invoice.tenant_id != tenant_id:
         raise ValueError(f"Invoice {invoice_id} not found for tenant {tenant_id}")
+
+    # Explicitly load lines to avoid lazy load / missing greenlet issues
+    lines_stmt = select(InvoiceLine).where(
+        InvoiceLine.invoice_id == invoice_id,
+        InvoiceLine.tenant_id == tenant_id,
+    )
+    invoice_lines = (await session.execute(lines_stmt)).scalars().all()
 
     # Load vendor if linked
     vendor = await session.get(Vendor, invoice.vendor_id) if invoice.vendor_id else None
@@ -176,9 +183,9 @@ async def run_compliance_gate(
         supplier_gstin = vendor.gstin if vendor else None
 
         if supplier_gstin and recipient_gstin:
-            tot_cgst = sum((line.cgst_amount or Decimal("0.00")) for line in invoice.lines)
-            tot_sgst = sum((line.sgst_amount or Decimal("0.00")) for line in invoice.lines)
-            tot_igst = sum((line.igst_amount or Decimal("0.00")) for line in invoice.lines)
+            tot_cgst = sum((line.cgst_amount or Decimal("0.00")) for line in invoice_lines)
+            tot_sgst = sum((line.sgst_amount or Decimal("0.00")) for line in invoice_lines)
+            tot_igst = sum((line.igst_amount or Decimal("0.00")) for line in invoice_lines)
 
             tax_check = verify_gst_tax_type(
                 supplier_gstin=supplier_gstin,

@@ -13,6 +13,7 @@ from app.api.routes import (
     compliance,
     erp,
     extraction,
+    inbound_email,
     invoices,
     matching,
     reconciliation,
@@ -50,6 +51,7 @@ app.include_router(approvals.router)
 app.include_router(erp.router)
 app.include_router(analytics.router)
 app.include_router(reconciliation.router)
+app.include_router(inbound_email.router)
 app.include_router(audit.router)
 
 

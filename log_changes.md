@@ -1,5 +1,12 @@
 # Log Changes
 
+## [2026-11-05] - Automated Email Ingestion Engine & Live Portal Tab
+- **Automated Email Intake (`app/services/email_ingestion.py`)**: Built IMAP mailbox intake engine supporting polling from `invoices@company.com`, multi-part MIME parsing, attachment filtering (PDF, PNG, JPG, JSON), SHA-256 duplicate checks, automatic vendor GSTIN matching, and automatic invocation of the Indian Statutory Compliance Gate.
+- **Inbound Email API Routes (`app/api/routes/inbound_email.py`)**: Exposed `POST /inbound-email/poll-now`, `POST /inbound-email/simulate`, and `POST /inbound-email/webhook` enabling external email providers or direct simulation.
+- **Web Portal Email Ingestion Tab (`app/static/portal.html`)**: Added dedicated `📧 Email Ingestion` tab with IMAP connection monitoring, live simulation triggers (`⚡ Simulate Supplier E-Invoice` & `📄 Simulate Supplier PDF Bill`), and an inbound email activity feed with direct deep-links to the Invoice Workspace.
+- **Automated Test Suite (`tests/test_email_ingestion.py`)**: Authored 3 comprehensive async test cases covering PDF attachments, signed e-invoice JSON attachments, and simulate REST API with 100% pass rate (109 passed overall).
+
+
 ## [2026-11-05] - Interactive File Upload Dropzone Activated
 - **UI File Upload (`commit 317626b`)**: Replaced static upload container with an interactive drag-and-drop file uploader connected to `<input type="file">`. Implemented automatic background authentication against `/tenants/bootstrap`, live document posting to `/invoices/upload` with FormData, and automatic compliance gate execution. Added 1-click test buttons (`⚡ Try Sample E-Invoice` and `📄 Try Scanned Bill`) for instant browser testing.
 

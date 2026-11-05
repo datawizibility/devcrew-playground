@@ -212,5 +212,12 @@ Unlike global tools (Stampli, Tipalti) that lack Indian statutory compliance, an
 - **Defense-in-Depth Scoping**: All invoice queries explicitly filter by `where(Invoice.tenant_id == auth.tenant_id)` in addition to database-level RLS policies.
 - **Upload Hardening**: Enforces 25MB maximum upload size limit, validates allowed MIME/extension types, and attaches security headers (`X-Content-Type-Options: nosniff`, `Content-Disposition: attachment` for non-preview files).
 
+### E. Automated Email Ingestion Engine
+- **Touchless Mailbox Monitoring**: Polls enterprise AP mailboxes (`invoices@company.com`) via secure IMAP4 SSL (Port 993).
+- **MIME & Attachment Routing**: Parses multipart RFC 822 messages, isolating valid invoice attachments (PDFs, TIFFs, PNGs, and NIC e-invoice JSONs) while ignoring tracking pixels and signature images.
+- **Immediate Statutory Execution**: Every inbound invoice attachment computes SHA-256 binary hash, deduplicates against the ledger, registers the vendor, and immediately executes the 5-point Indian statutory compliance gate before human intervention.
+- **Live Ingestion Feed**: Interactive UI tab enables AP teams to simulate supplier emails, trigger mailbox polls, and directly inspect ingested bills.
+
+
 
 

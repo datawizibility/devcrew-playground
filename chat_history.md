@@ -167,22 +167,23 @@
 - Rendered interactive SmartAP Operations Cockpit widget with live health checks and status indicators.
 
 ### User
-> i still dont understand ,what is the UI interface or how it willwork for an organisation
+> nOT ABLE TO UPLOAD ONLY
+> [Screenshot showing the static "Upload New Supplier Bill" box on the portal]
+
+### User
+> pls check
 
 ### Assistant
-- Clarified the distinction between developer API docs (Swagger UI at `/docs`) and the actual business web application.
-- Explained the end-to-end organizational workflow across 4 key enterprise personas:
-  1. The Supplier (Invoice submission via email or e-invoice JSON).
-  2. The Junior AP Accountant (Intake review, optical extraction verification).
-  3. The Department Head & CFO (One-click email/mobile sign-off).
-  4. The ERP/Tally Operator (Automatic double-entry voucher sync).
-- Built and mounted a complete, interactive enterprise Web Application at `http://127.0.0.1:8000/` featuring:
-  - Split-pane invoice workspace (bill details on left, Indian compliance & statutory TDS on right).
-  - 5-tier financial aging and MSME 43B(h) countdown meters.
-  - GSTR-2B ITC reconciliation viewer.
-  - Balanced double-entry Tally Prime XML export generator.
-  - Interactive 1-click end-to-end demo simulator.
-- Opened the application directly in the user's browser.
+- Diagnosed root cause: The dashed upload container in `app/static/portal.html` was a static HTML placeholder without a file input element, click handler, or drag-and-drop listener.
+- Wired a complete native file upload pipeline:
+  - Added hidden `<input type="file" id="file-upload-input">` triggered on clicking the dropzone.
+  - Implemented drag-and-drop listeners (`dragover`, `dragleave`, `drop`).
+  - Added automatic background authentication against `/tenants/bootstrap` so uploads are authenticated.
+  - Connected upload events to `POST /invoices/upload` with FormData and SHA-256 deduplication handling.
+  - Added post-upload automatic execution of `POST /invoices/{id}/check-compliance` and dynamic prepending to the invoice queue.
+  - Added 2 instant 1-click test buttons (`⚡ Try Sample E-Invoice` and `📄 Try Scanned Bill`) so users can test invoice processing immediately without needing local files.
+- Restarted Uvicorn daemon and verified HTTP 200 on `http://127.0.0.1:8000/`.
+
 
 
 

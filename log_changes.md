@@ -1,5 +1,9 @@
 # Log Changes
 
+## [2026-11-05] - Interactive File Upload Dropzone Activated
+- **UI File Upload (`commit 317626b`)**: Replaced static upload container with an interactive drag-and-drop file uploader connected to `<input type="file">`. Implemented automatic background authentication against `/tenants/bootstrap`, live document posting to `/invoices/upload` with FormData, and automatic compliance gate execution. Added 1-click test buttons (`⚡ Try Sample E-Invoice` and `📄 Try Scanned Bill`) for instant browser testing.
+
+
 ## [2026-11-04] - Enterprise AP Operations Web Application Launched
 - **Web Portal UI (`commit 99309ba`)**: Built and mounted a full-fledged enterprise Accounts Payable web application at `GET /` and `GET /app` (`app/static/portal.html`). Provides an interactive split-pane invoice review workspace, live statutory compliance status cards, 5-tier AP aging visualizations, GSTR-2B ITC reconciliation views, Tally Prime XML export viewer, and an interactive 1-click end-to-end demo runner.
 

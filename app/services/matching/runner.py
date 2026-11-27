@@ -42,6 +42,11 @@ async def run_matching_pipeline(
     po: PurchaseOrder | None = None
     if po_id:
         po = await session.get(PurchaseOrder, po_id)
+        if po and invoice.vendor_id and po.vendor_id != invoice.vendor_id:
+            raise ValueError(
+                f"PO vendor mismatch: Purchase Order {po.po_number} belongs to vendor {po.vendor_id}, "
+                f"which does not match invoice vendor {invoice.vendor_id}."
+            )
     elif invoice.raw_metadata and invoice.raw_metadata.get("po_number"):
         po_num = str(invoice.raw_metadata["po_number"]).strip()
         po = (
@@ -76,7 +81,7 @@ async def run_matching_pipeline(
             )
         )
         session.add(match_rec)
-        if invoice.status not in ("approved", "posted", "rejected"):
+        if invoice.status not in ("pending_approval", "approved", "posted", "rejected"):
             invoice.status = "matched"
         await session.flush()
 
@@ -169,7 +174,7 @@ async def run_matching_pipeline(
     )
     session.add(match_rec)
 
-    if invoice.status not in ("approved", "posted", "rejected"):
+    if invoice.status not in ("pending_approval", "approved", "posted", "rejected"):
         if result.is_matched:
             invoice.status = "matched"
         else:

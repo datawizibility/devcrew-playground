@@ -218,6 +218,12 @@ Unlike global tools (Stampli, Tipalti) that lack Indian statutory compliance, an
 - **Immediate Statutory Execution**: Every inbound invoice attachment computes SHA-256 binary hash, deduplicates against the ledger, registers the vendor, and immediately executes the 5-point Indian statutory compliance gate before human intervention.
 - **Live Ingestion Feed**: Interactive UI tab enables AP teams to simulate supplier emails, trigger mailbox polls, and directly inspect ingested bills.
 
+### F. Maker-Checker Segregation of Duties & RBAC Matrix
+- **Segregation of Duties Enforcement**: In accordance with internal financial control standards, an invoice submitter cannot approve their own invoice unless they possess the `admin` role.
+- **Action Token Masking**: One-click JWT action tokens are never returned to submitters upon submission or status checks; tokens are visible only to designated step approvers and administrators.
+- **Centralized State Machine**: Status transitions are strictly guarded via `can_transition` and `assert_can_transition`. Locked statuses (`pending_approval`, `approved`, `posted`, `rejected`) cannot be regressed by matching runners or compliance checks.
+- **API RBAC Matrix**: All mutating endpoints enforce `require_role`, restricting viewer permissions to read-only queries.
+
 
 
 

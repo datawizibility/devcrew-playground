@@ -22,13 +22,19 @@ async def test_submit_and_multi_step_approval_flow(test_database):
             password_hash="fakehash",
             role="ap_team",
         )
+        ap_lead_user = User(
+            tenant_id=tenant.id,
+            email="aplead@flowtest.test",
+            password_hash="fakehash",
+            role="ap_team",
+        )
         cfo_user = User(
             tenant_id=tenant.id,
             email="cfo@flowtest.test",
             password_hash="fakehash",
             role="admin",
         )
-        session.add_all([ap_user, cfo_user])
+        session.add_all([ap_user, ap_lead_user, cfo_user])
         await session.flush()
 
         vendor = Vendor(
@@ -55,7 +61,7 @@ async def test_submit_and_multi_step_approval_flow(test_database):
             policy_id=policy.id,
             step_number=1,
             approver_role="ap_team",
-            approver_user_id=ap_user.id,
+            approver_user_id=ap_lead_user.id,
             name="AP Verification",
         )
         r2 = ApprovalRule(
@@ -83,6 +89,7 @@ async def test_submit_and_multi_step_approval_flow(test_database):
         t_id = tenant.id
         inv_id = invoice.id
         ap_id = ap_user.id
+        ap_lead_id = ap_lead_user.id
         cfo_id = cfo_user.id
 
     # 1. Submit invoice for approval
@@ -113,7 +120,7 @@ async def test_submit_and_multi_step_approval_flow(test_database):
             step_id=step1_id,
             tenant_id=t_id,
             action="APPROVE",
-            actor_user_id=ap_id,
+            actor_user_id=ap_lead_id,
             decision_notes="All invoice lines verified against PO and GRN",
         )
         assert s1.status == "APPROVED"

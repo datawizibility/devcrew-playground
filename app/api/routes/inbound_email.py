@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, s
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import AuthContext, get_current_user, get_tenant_db
+from app.api.deps import AuthContext, get_current_user, get_tenant_db, require_role
 from app.services.email_ingestion import (
     EmailConnectionConfig,
     InboundEmailMessage,
@@ -36,7 +36,7 @@ class EmailPollResponse(BaseModel):
 @router.post("/poll-now", response_model=EmailPollResponse)
 async def poll_email_inbox(
     config: EmailConnectionConfig,
-    auth: AuthContext = Depends(get_current_user),
+    auth: AuthContext = Depends(require_role("admin", "ap_team", "finance_lead")),
     session: AsyncSession = Depends(get_tenant_db),
 ) -> EmailPollResponse:
     """
@@ -85,7 +85,7 @@ async def poll_email_inbox(
 @router.post("/simulate", status_code=201)
 async def simulate_inbound_vendor_email(
     payload: SimulateEmailRequest,
-    auth: AuthContext = Depends(get_current_user),
+    auth: AuthContext = Depends(require_role("admin", "ap_team", "finance_lead")),
     session: AsyncSession = Depends(get_tenant_db),
 ) -> dict[str, Any]:
     """

@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import AuthContext, get_current_user, get_tenant_db
+from app.api.deps import AuthContext, get_current_user, get_tenant_db, require_role
 from app.models.invoice import Invoice
 from app.models.template import VendorTemplate
 from app.schemas.invoice import InvoiceOut
@@ -31,7 +31,7 @@ class ConfirmExtractionRequest(BaseModel):
 @router.post("/{invoice_id}/extract", response_model=InvoiceOut)
 async def extract_invoice_endpoint(
     invoice_id: uuid.UUID,
-    auth: AuthContext = Depends(get_current_user),
+    auth: AuthContext = Depends(require_role("admin", "ap_team", "finance_lead")),
     session: AsyncSession = Depends(get_tenant_db),
 ) -> Invoice:
     try:
@@ -63,7 +63,7 @@ async def get_extracted_data(
 async def confirm_extraction_endpoint(
     invoice_id: uuid.UUID,
     payload: ConfirmExtractionRequest | None = None,
-    auth: AuthContext = Depends(get_current_user),
+    auth: AuthContext = Depends(require_role("admin", "ap_team", "finance_lead")),
     session: AsyncSession = Depends(get_tenant_db),
 ) -> Invoice:
     stmt = (
@@ -75,6 +75,12 @@ async def confirm_extraction_endpoint(
     invoice = result.scalar_one_or_none()
     if not invoice:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
+
+    if invoice.status in ("pending_approval", "approved", "posted", "rejected"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot confirm invoice in locked '{invoice.status}' status",
+        )
 
     overrides = {}
     if payload:

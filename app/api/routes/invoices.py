@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import AuthContext, get_current_user, get_tenant_db
+from app.api.deps import AuthContext, get_current_user, get_tenant_db, require_role
 from app.models.document import Document
 from app.models.invoice import Invoice, InvoiceLine
 from app.models.vendor import Vendor
@@ -169,14 +169,14 @@ async def _process_intake(
 @router.post("/upload", response_model=InvoiceIntakeResponse, status_code=201)
 async def upload_invoice(
     file: UploadFile = File(...),
-    auth: AuthContext = Depends(get_current_user),
+    auth: AuthContext = Depends(require_role("admin", "ap_team", "finance_lead")),
     session: AsyncSession = Depends(get_tenant_db),
 ) -> InvoiceIntakeResponse:
     filename = file.filename or "invoice"
     raw_content_type = (file.content_type or "application/octet-stream").lower().split(";")[0].strip()
 
     ext = os.path.splitext(filename)[1].lower()
-    if ext not in ALLOWED_UPLOAD_EXTENSIONS and raw_content_type not in ALLOWED_MIME_TYPES:
+    if ext not in ALLOWED_UPLOAD_EXTENSIONS or raw_content_type not in ALLOWED_MIME_TYPES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Unsupported file type. Allowed formats: PDF, PNG, JPEG, TIFF, JSON",
@@ -209,10 +209,15 @@ async def upload_invoice(
 @router.post("/json", response_model=InvoiceIntakeResponse, status_code=201)
 async def intake_json_invoice(
     payload: dict[str, Any],
-    auth: AuthContext = Depends(get_current_user),
+    auth: AuthContext = Depends(require_role("admin", "ap_team", "finance_lead")),
     session: AsyncSession = Depends(get_tenant_db),
 ) -> InvoiceIntakeResponse:
     content = json.dumps(payload).encode("utf-8")
+    if len(content) > MAX_UPLOAD_SIZE_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail=f"Payload size exceeds maximum allowed limit of 25MB ({len(content)} bytes)",
+        )
     invoice, doc = await _process_intake(
         session=session,
         auth=auth,

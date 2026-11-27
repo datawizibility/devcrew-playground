@@ -72,15 +72,17 @@ async def submit_invoice_for_approval(
         session.add(matched_policy)
         await session.flush()
 
-    # Cancel any previous active approval requests for this invoice
+    # Cancel any previous active approval requests and their steps for this invoice
     old_reqs = (
         (
             await session.execute(
-                select(ApprovalRequest).where(
+                select(ApprovalRequest)
+                .where(
                     ApprovalRequest.tenant_id == tenant_id,
                     ApprovalRequest.invoice_id == invoice.id,
                     ApprovalRequest.status == "PENDING",
                 )
+                .options(selectinload(ApprovalRequest.steps))
             )
         )
         .scalars()
@@ -88,6 +90,15 @@ async def submit_invoice_for_approval(
     )
     for o in old_reqs:
         o.status = "CANCELLED"
+        for s in o.steps:
+            if s.status == "PENDING":
+                s.status = "CANCELLED"
+
+    # Store submitter in invoice metadata for segregation-of-duties checks
+    if actor_user_id is not None:
+        meta = dict(invoice.raw_metadata or {})
+        meta["submitter_user_id"] = str(actor_user_id)
+        invoice.raw_metadata = meta
 
     # 2. Instantiate Approval Request & Steps
     app_req = ApprovalRequest(
@@ -173,19 +184,39 @@ async def execute_step_action(
     if not request or request.tenant_id != tenant_id:
         raise ValueError("Associated approval request not found")
 
+    if request.status != "PENDING":
+        raise ValueError(f"Approval request {request.id} is {request.status}, not PENDING.")
+
     # Enforce sequential approval: step cannot be decided ahead of the current active step
     if step.step_number != request.current_step_number:
         raise ValueError(
             f"Step {step.step_number} cannot be decided out of sequence. Current pending step is {request.current_step_number}."
         )
 
-    # Enforce RBAC / user authorization
+    invoice = await session.get(Invoice, request.invoice_id)
+    if not invoice or invoice.tenant_id != tenant_id:
+        raise ValueError("Associated invoice not found")
+
+    # Resolve actor role & admin status
+    is_admin = False
     if actor_user_id is not None:
         if actor_role is None:
             user = await session.get(User, actor_user_id)
             actor_role = user.role if user else None
-
         is_admin = actor_role == "admin"
+
+    # Segregation of duties: Submitter cannot approve their own invoice (admin override permitted)
+    submitter_id = (invoice.raw_metadata or {}).get("submitter_user_id")
+    if submitter_id and action == "APPROVE":
+        if not is_admin and actor_user_id is not None and str(actor_user_id) == str(submitter_id):
+            raise PermissionError("Segregation of duties violation: Submitter cannot approve their own invoice.")
+        if actor_user_id is None and step.approver_user_id and str(step.approver_user_id) == str(submitter_id):
+            raise PermissionError(
+                "Segregation of duties violation: Submitter cannot approve their own invoice via token."
+            )
+
+    # Enforce RBAC / user authorization
+    if actor_user_id is not None:
         matches_user = step.approver_user_id is not None and step.approver_user_id == actor_user_id
         matches_role = actor_role is not None and actor_role == step.approver_role
         if not (is_admin or matches_user or matches_role):
@@ -193,10 +224,6 @@ async def execute_step_action(
                 f"User with role '{actor_role}' is not authorized to decide step {step.step_number} "
                 f"(requires role '{step.approver_role}' or designated approver user)."
             )
-
-    invoice = await session.get(Invoice, request.invoice_id)
-    if not invoice or invoice.tenant_id != tenant_id:
-        raise ValueError("Associated invoice not found")
 
     # Record Step Decision
     now = dt.datetime.now(dt.UTC)

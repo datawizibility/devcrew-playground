@@ -2,7 +2,9 @@ import datetime
 import uuid
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
+
+from app.models.user import VALID_ROLES
 
 
 class ApprovalRuleCreate(BaseModel):
@@ -10,6 +12,14 @@ class ApprovalRuleCreate(BaseModel):
     approver_role: str = "approver"
     approver_user_id: uuid.UUID | None = None
     name: str
+
+    @field_validator("approver_role")
+    @classmethod
+    def validate_role(cls, v: str) -> str:
+        role = v.strip().lower()
+        if role not in VALID_ROLES:
+            raise ValueError(f"Invalid approver role '{v}'. Must be one of: {', '.join(VALID_ROLES)}")
+        return role
 
 
 class ApprovalRuleRead(BaseModel):

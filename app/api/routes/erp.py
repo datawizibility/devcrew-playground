@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import AuthContext, get_current_user, get_tenant_db
+from app.api.deps import AuthContext, get_current_user, get_tenant_db, require_role
 from app.models import Invoice, Vendor
 from app.models.compliance import ComplianceResult
 from app.models.erp import ErpConfig, ErpPosting
@@ -31,7 +31,7 @@ router = APIRouter(tags=["erp"])
 )
 async def create_erp_config(
     payload: ErpConfigCreate,
-    auth: Annotated[AuthContext, Depends(get_current_user)],
+    auth: Annotated[AuthContext, Depends(require_role("admin"))],
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> ErpConfigRead:
     cfg = ErpConfig(
@@ -110,7 +110,7 @@ async def preview_journal_voucher(
 )
 async def post_to_erp(
     invoice_id: uuid.UUID,
-    auth: Annotated[AuthContext, Depends(get_current_user)],
+    auth: Annotated[AuthContext, Depends(require_role("admin", "ap_team", "finance_lead"))],
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> ErpPostingRead:
     try:

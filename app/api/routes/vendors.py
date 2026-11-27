@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import AuthContext, get_current_user, get_tenant_db
+from app.api.deps import AuthContext, get_current_user, get_tenant_db, require_role
 from app.models import Vendor
 from app.services.audit import record_audit
 
@@ -44,7 +44,7 @@ class VendorOut(VendorCreate):
 @router.post("", response_model=VendorOut, status_code=201)
 async def create_vendor(
     payload: VendorCreate,
-    auth: AuthContext = Depends(get_current_user),
+    auth: AuthContext = Depends(require_role("admin", "ap_team", "finance_lead")),
     session: AsyncSession = Depends(get_tenant_db),
 ) -> Vendor:
     vendor = Vendor(tenant_id=auth.tenant_id, **payload.model_dump())
@@ -87,7 +87,7 @@ async def get_vendor(
 async def update_vendor(
     vendor_id: uuid.UUID,
     payload: VendorUpdate,
-    auth: AuthContext = Depends(get_current_user),
+    auth: AuthContext = Depends(require_role("admin", "ap_team", "finance_lead")),
     session: AsyncSession = Depends(get_tenant_db),
 ) -> Vendor:
     vendor = await session.get(Vendor, vendor_id)

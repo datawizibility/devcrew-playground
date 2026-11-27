@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import AuthContext, get_current_user, get_tenant_db
+from app.api.deps import AuthContext, get_current_user, get_tenant_db, require_role
 from app.models import Invoice
 from app.models.compliance import ComplianceResult, ValidationRuleConfig
 from app.schemas.compliance import (
@@ -25,7 +25,7 @@ router = APIRouter(tags=["compliance"])
 )
 async def check_invoice_compliance(
     invoice_id: uuid.UUID,
-    auth: Annotated[AuthContext, Depends(get_current_user)],
+    auth: Annotated[AuthContext, Depends(require_role("admin", "ap_team", "finance_lead"))],
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> ComplianceCheckResponse:
     invoice = await db.get(Invoice, invoice_id)
@@ -88,7 +88,7 @@ async def get_invoice_compliance_results(
 )
 async def upsert_validation_rule_config(
     payload: ValidationRuleConfigCreate,
-    auth: Annotated[AuthContext, Depends(get_current_user)],
+    auth: Annotated[AuthContext, Depends(require_role("admin"))],
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> ValidationRuleConfigRead:
     existing = (

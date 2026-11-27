@@ -5,6 +5,7 @@ from decimal import Decimal
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.models import Invoice, InvoiceLine, Vendor
 from app.models.compliance import ComplianceResult, TdsRateTable, ValidationRuleConfig
 from app.services.audit import record_audit
@@ -61,8 +62,12 @@ async def run_compliance_gate(
     Transitions invoice status to 'compliance_passed' or 'compliance_failed'.
     """
     if gstn_client is None:
+        if settings.environment not in ("dev", "test"):
+            raise RuntimeError("Live GSTNClient configuration required in production environment.")
         gstn_client = MockGSTNClient()
     if irp_client is None:
+        if settings.environment not in ("dev", "test"):
+            raise RuntimeError("Live IRPClient configuration required in production environment.")
         irp_client = MockIRPClient()
 
     # Load invoice
@@ -148,6 +153,9 @@ async def run_compliance_gate(
     if (not rule_gstin_status or rule_gstin_status.is_enabled) and vendor and vendor.gstin:
         severity = rule_gstin_status.severity if rule_gstin_status else "BLOCK"
         gstn_res = await gstn_client.verify_gstin(vendor.gstin)
+        is_mock = isinstance(gstn_client, MockGSTNClient)
+        verification_src = "mock_sandbox" if is_mock else "live_gstn_portal"
+        evidence_dict = {**gstn_res.model_dump(), "verification_source": verification_src}
         if not gstn_res.is_active:
             results.append(
                 ComplianceResult(
@@ -156,8 +164,8 @@ async def run_compliance_gate(
                     check_code="GSTIN_STATUS",
                     status="FAIL",
                     severity=severity,
-                    message=f"Vendor GSTIN {vendor.gstin} is {gstn_res.status} on GSTN portal",
-                    evidence=gstn_res.model_dump(),
+                    message=f"Vendor GSTIN {vendor.gstin} is {gstn_res.status} ({'Simulated Sandbox' if is_mock else 'GSTN portal'})",
+                    evidence=evidence_dict,
                 )
             )
         else:
@@ -168,8 +176,8 @@ async def run_compliance_gate(
                     check_code="GSTIN_STATUS",
                     status="PASS",
                     severity=severity,
-                    message=f"Vendor GSTIN {vendor.gstin} verified ACTIVE on GSTN ({gstn_res.taxpayer_type})",
-                    evidence=gstn_res.model_dump(),
+                    message=f"Vendor GSTIN {vendor.gstin} format valid ({'Simulated Sandbox Check' if is_mock else f'verified ACTIVE on GSTN ({gstn_res.taxpayer_type})'})",
+                    evidence=evidence_dict,
                 )
             )
 
@@ -239,6 +247,9 @@ async def run_compliance_gate(
                     supplier_gstin=vendor.gstin if vendor else None,
                     doc_number=invoice.invoice_number,
                 )
+                is_mock = isinstance(irp_client, MockIRPClient)
+                verification_src = "mock_sandbox" if is_mock else "live_irp_portal"
+                evidence_dict = {**irp_res.model_dump(), "verification_source": verification_src}
                 results.append(
                     ComplianceResult(
                         tenant_id=tenant_id,
@@ -246,8 +257,10 @@ async def run_compliance_gate(
                         check_code="IRN_VALIDATION",
                         status="PASS" if irp_res.is_valid else "FAIL",
                         severity=severity,
-                        message=irp_res.message,
-                        evidence=irp_res.model_dump(),
+                        message=irp_res.message
+                        if not is_mock
+                        else "IRN format and checksum verified (Simulated Sandbox Check)",
+                        evidence=evidence_dict,
                     )
                 )
 
@@ -376,8 +389,8 @@ async def run_compliance_gate(
     # Determine gate pass/fail outcome
     has_blocker_failure = any(r.status == "FAIL" and r.severity == "BLOCK" for r in results)
 
-    # State machine precondition guard: do not regress terminal/approved statuses backward
-    if invoice.status not in ("approved", "posted", "rejected"):
+    # State machine precondition guard: do not regress terminal, approved, or pending_approval statuses backward
+    if invoice.status not in ("pending_approval", "approved", "posted", "rejected"):
         if has_blocker_failure:
             invoice.status = "compliance_failed"
         else:

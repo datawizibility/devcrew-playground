@@ -1,5 +1,10 @@
 # Learning & Discoveries
 
+## Workflow Integrity, Segregation of Duties & RBAC (Plan 6)
+- **Maker-Checker Segregation of Duties (SoD)**: The fundamental internal control requirement in corporate AP is that the invoice submitter (Maker) must never be permitted to approve their own voucher (Checker). Placing the SoD check before the role authorization check in `execute_step_action` ensures that a submitter attempting to approve a step is immediately rejected with a clean `PermissionError`, even if they happen to share the role specified in the approval rule.
+- **Action Token Masking Scope**: A signed action token allows 1-click unauthenticated approvals via email. Serializing `action_token` in submission responses or general approval status queries leaks the capability to bypass maker-checker segregation. Dynamically masking `action_token = None` whenever the caller is the submitter or an unauthorized viewer protects the approval chain while preserving legitimate 1-click email workflows for designated approvers.
+- **Workflow State Machine Invariants**: Without a comprehensive state transition guard, executing intermediate steps (such as re-running non-PO matching or statutory compliance) can inadvertently regress an invoice from `pending_approval` back to `matched` or `compliance_failed`, leaving orphaned approval steps. Locking `{"pending_approval", "approved", "posted", "rejected"}` prevents state regression across all intake, extraction, compliance, and matching runners.
+
 ## Environment Setup & OS Quirks
 - **UV Cache Junction**: On Windows, `uv` cache had an invalid junction at `C:\Users\Amit Rathi\AppData\Local\uv` pointing to uninitialized directory `D:\Caches\uv`. Initializing `D:\Caches\uv` resolved `uv` cache access.
 - **Python Runtime**: `uv` manages Python 3.12 (`cpython-3.12.13-windows-x86_64-none`). All dependencies are tracked and synced via `pyproject.toml` and `uv.lock`.

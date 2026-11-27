@@ -3,7 +3,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import TenantMixin
 
-VALID_ROLES = ("admin", "ap_team", "approver", "viewer")
+VALID_ROLES = ("admin", "ap_team", "finance_lead", "approver", "viewer")
 
 
 class User(TenantMixin):

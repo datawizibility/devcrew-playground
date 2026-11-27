@@ -27,6 +27,9 @@ async def run_extraction_pipeline(
     if not invoice:
         raise ValueError(f"Invoice {invoice_id} not found")
 
+    if invoice.status in ("pending_approval", "approved", "posted", "rejected"):
+        raise ValueError(f"Cannot re-extract invoice {invoice_id} currently in locked status '{invoice.status}'.")
+
     if invoice.is_e_invoice and invoice.status == "extracted":
         return invoice
 

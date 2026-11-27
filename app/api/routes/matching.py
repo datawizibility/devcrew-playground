@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import AuthContext, get_current_user, get_tenant_db
+from app.api.deps import AuthContext, get_current_user, get_tenant_db, require_role
 from app.models import Invoice
 from app.models.matching import (
     GoodsReceipt,
@@ -41,7 +41,7 @@ router = APIRouter(tags=["matching"])
 )
 async def create_purchase_order(
     payload: PurchaseOrderCreate,
-    auth: Annotated[AuthContext, Depends(get_current_user)],
+    auth: Annotated[AuthContext, Depends(require_role("admin", "ap_team", "finance_lead"))],
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> PurchaseOrderRead:
     po = PurchaseOrder(
@@ -105,7 +105,7 @@ async def list_purchase_orders(
 )
 async def create_goods_receipt(
     payload: GoodsReceiptCreate,
-    auth: Annotated[AuthContext, Depends(get_current_user)],
+    auth: Annotated[AuthContext, Depends(require_role("admin", "ap_team", "finance_lead"))],
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> GoodsReceiptRead:
     grn = GoodsReceipt(
@@ -166,7 +166,7 @@ async def list_goods_receipts(
 async def match_invoice(
     invoice_id: uuid.UUID,
     payload: MatchRequest,
-    auth: Annotated[AuthContext, Depends(get_current_user)],
+    auth: Annotated[AuthContext, Depends(require_role("admin", "ap_team", "finance_lead"))],
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> MatchResponse:
     invoice = await db.get(Invoice, invoice_id)
@@ -247,7 +247,7 @@ async def get_invoice_match_result(
 )
 async def set_matching_tolerance(
     payload: MatchingToleranceCreate,
-    auth: Annotated[AuthContext, Depends(get_current_user)],
+    auth: Annotated[AuthContext, Depends(require_role("admin"))],
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> MatchingToleranceRead:
     existing = (

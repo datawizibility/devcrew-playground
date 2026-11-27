@@ -5,8 +5,10 @@ from collections.abc import Sequence
 from typing import Any, Protocol
 from xml.sax.saxutils import escape as xml_escape
 
+import httpx
 from pydantic import BaseModel, ConfigDict
 
+from app.config import settings
 from app.models.compliance import ComplianceResult
 from app.models.erp import ErpConfig
 from app.models.invoice import Invoice
@@ -211,11 +213,55 @@ class TallyPrimeAdapter:
             "total_amount": str(invoice.total_amount or "0.00"),
         }
 
+        gateway_url = (config.settings or {}).get("gateway_url") or (config.settings or {}).get("tally_url")
+        if gateway_url:
+            try:
+                async with httpx.AsyncClient(timeout=10.0) as client:
+                    resp = await client.post(gateway_url, content=tally_xml, headers={"Content-Type": "text/xml"})
+                    if resp.status_code >= 400:
+                        return ErpPostingResult(
+                            success=False,
+                            erp_reference=erp_ref,
+                            payload=payload,
+                            error_message=f"Tally gateway returned HTTP {resp.status_code}: {resp.text[:300]}",
+                        )
+                    return ErpPostingResult(
+                        success=True,
+                        erp_reference=erp_ref,
+                        payload=payload,
+                        response={
+                            "status": "POSTED",
+                            "voucher_key": erp_ref,
+                            "company": company,
+                            "tally_response": resp.text[:200],
+                        },
+                    )
+            except Exception as e:
+                return ErpPostingResult(
+                    success=False,
+                    erp_reference=erp_ref,
+                    payload=payload,
+                    error_message=f"Failed to connect to Tally gateway at {gateway_url}: {e}",
+                )
+
+        if settings.environment not in ("dev", "test"):
+            return ErpPostingResult(
+                success=False,
+                erp_reference=erp_ref,
+                payload=payload,
+                error_message="Production Tally posting requires configured gateway_url in ERP settings.",
+            )
+
         return ErpPostingResult(
             success=True,
             erp_reference=erp_ref,
             payload=payload,
-            response={"status": "SUCCESS", "voucher_key": erp_ref, "company": company},
+            response={
+                "status": "SIMULATED_SUCCESS",
+                "voucher_key": erp_ref,
+                "company": company,
+                "note": "Dev XML generated without gateway URL",
+            },
         )
 
 
@@ -254,11 +300,54 @@ class SapBusinessOneAdapter:
             "DocumentLines": doc_lines,
         }
 
+        service_layer_url = (config.settings or {}).get("service_layer_url")
+        if service_layer_url:
+            try:
+                async with httpx.AsyncClient(timeout=10.0) as client:
+                    resp = await client.post(service_layer_url, json=payload)
+                    if resp.status_code >= 400:
+                        return ErpPostingResult(
+                            success=False,
+                            erp_reference=erp_ref,
+                            payload=payload,
+                            error_message=f"SAP Service Layer returned HTTP {resp.status_code}: {resp.text[:300]}",
+                        )
+                    data = (
+                        resp.json()
+                        if resp.headers.get("content-type", "").startswith("application/json")
+                        else {"raw": resp.text[:200]}
+                    )
+                    return ErpPostingResult(
+                        success=True,
+                        erp_reference=erp_ref,
+                        payload=payload,
+                        response={"status": "POSTED", "doc_entry": data.get("DocEntry"), "doc_num": erp_ref},
+                    )
+            except Exception as e:
+                return ErpPostingResult(
+                    success=False,
+                    erp_reference=erp_ref,
+                    payload=payload,
+                    error_message=f"Failed to connect to SAP Service Layer at {service_layer_url}: {e}",
+                )
+
+        if settings.environment not in ("dev", "test"):
+            return ErpPostingResult(
+                success=False,
+                erp_reference=erp_ref,
+                payload=payload,
+                error_message="Production SAP B1 posting requires configured service_layer_url in ERP settings.",
+            )
+
         return ErpPostingResult(
             success=True,
             erp_reference=erp_ref,
             payload=payload,
-            response={"DocEntry": 10502, "DocNum": erp_ref, "status": "bost_Open"},
+            response={
+                "status": "SIMULATED_SUCCESS",
+                "DocNum": erp_ref,
+                "note": "Dev payload generated without Service Layer URL",
+            },
         )
 
 

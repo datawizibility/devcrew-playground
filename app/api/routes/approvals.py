@@ -100,7 +100,7 @@ async def list_approval_policies(
 )
 async def submit_invoice(
     invoice_id: uuid.UUID,
-    auth: Annotated[AuthContext, Depends(get_current_user)],
+    auth: Annotated[AuthContext, Depends(require_role("admin", "ap_team", "finance_lead"))],
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> ApprovalRequestRead:
     invoice = await db.get(Invoice, invoice_id)
@@ -119,7 +119,8 @@ async def submit_invoice(
 
     res = ApprovalRequestRead.model_validate(app_req)
     for s in res.steps:
-        if auth.role not in ("admin", "finance_lead", "ap_team") and auth.user_id != s.approver_user_id:
+        # Mask action_token from submitter; only admin can see it in submission response
+        if auth.role != "admin":
             s.action_token = None
     return res
 
@@ -134,7 +135,7 @@ async def submit_invoice(
 async def decide_step_action(
     step_id: uuid.UUID,
     payload: StepActionRequest,
-    auth: Annotated[AuthContext, Depends(get_current_user)],
+    auth: Annotated[AuthContext, Depends(require_role("admin", "approver", "finance_lead", "ap_team"))],
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> ApprovalStepRead:
     try:
@@ -153,7 +154,10 @@ async def decide_step_action(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
     res = ApprovalStepRead.model_validate(step)
-    if auth.role != "admin" and auth.user_id != step.approver_user_id:
+    is_approver = (step.approver_user_id is not None and auth.user_id == step.approver_user_id) or (
+        step.approver_user_id is None and step.approver_role is not None and auth.role == step.approver_role
+    )
+    if auth.role != "admin" and not is_approver:
         res.action_token = None
     return res
 
@@ -251,9 +255,16 @@ async def get_approval_status(
     if not req:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No approval request found for invoice")
 
+    invoice = await db.get(Invoice, req.invoice_id)
+    submitter_id = (invoice.raw_metadata or {}).get("submitter_user_id") if invoice else None
+
     res = ApprovalRequestRead.model_validate(req)
-    # Mask action_token unless actor is admin or the designated approver for that step
+    # Mask action_token unless actor is admin or an authorized non-submitter approver for that step
     for s in res.steps:
-        if auth.role != "admin" and auth.user_id != s.approver_user_id:
+        is_approver = (s.approver_user_id is not None and auth.user_id == s.approver_user_id) or (
+            s.approver_user_id is None and s.approver_role is not None and auth.role == s.approver_role
+        )
+        is_submitter = submitter_id is not None and str(auth.user_id) == str(submitter_id)
+        if auth.role != "admin" and (not is_approver or is_submitter):
             s.action_token = None
     return res

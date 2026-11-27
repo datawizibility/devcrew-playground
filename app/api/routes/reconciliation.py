@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import AuthContext, get_current_user, get_tenant_db
+from app.api.deps import AuthContext, get_current_user, get_tenant_db, require_role
 from app.models.reconciliation import Gstr2bEntry, ReconciliationRecord
 from app.schemas.reconciliation import (
     Gstr2bUploadRequest,
@@ -34,7 +34,7 @@ router = APIRouter(tags=["reconciliation"])
 )
 async def upload_gstr2b(
     payload: Gstr2bUploadRequest,
-    auth: Annotated[AuthContext, Depends(get_current_user)],
+    auth: Annotated[AuthContext, Depends(require_role("admin", "ap_team", "finance_lead"))],
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> Gstr2bUploadResponse:
     """Ingests GSTR-2B statement data from GSTN or GSP portal."""
@@ -121,7 +121,7 @@ def _build_summary(records: list[ReconciliationRecord], filing_period: str | Non
 @router.post("/reconciliation/run", response_model=ReconciliationSummary)
 async def run_reconciliation(
     payload: ReconciliationRunRequest,
-    auth: Annotated[AuthContext, Depends(get_current_user)],
+    auth: Annotated[AuthContext, Depends(require_role("admin", "ap_team", "finance_lead"))],
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
 ) -> ReconciliationSummary:
     """Executes automated reconciliation between internal AP purchase invoices and GSTR-2B statement."""
@@ -150,7 +150,7 @@ async def get_reconciliation_summary(
 
 @router.post("/reconciliation/msme-escalate", response_model=MsmeEscalationReport)
 async def trigger_msme_escalation(
-    auth: Annotated[AuthContext, Depends(get_current_user)],
+    auth: Annotated[AuthContext, Depends(require_role("admin", "ap_team", "finance_lead"))],
     db: Annotated[AsyncSession, Depends(get_tenant_db)],
     as_of_date: Annotated[datetime.date | None, Query()] = None,
 ) -> MsmeEscalationReport:

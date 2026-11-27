@@ -60,6 +60,12 @@ async def drop_test_database() -> None:
                 )
             except Exception:
                 pass
-            await conn.execute(text('DROP DATABASE IF EXISTS "smartap_test" WITH (FORCE)'))
+            try:
+                await conn.execute(text('DROP DATABASE IF EXISTS "smartap_test" WITH (FORCE)'))
+            except Exception:
+                try:
+                    await conn.execute(text('DROP DATABASE IF EXISTS "smartap_test"'))
+                except Exception:
+                    pass
     finally:
         await admin_engine.dispose()

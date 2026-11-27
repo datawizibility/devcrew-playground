@@ -1,5 +1,13 @@
 # Log Changes
 
+## [2026-11-27] - Workflow Security, Maker-Checker Segregation of Duties & RBAC Matrix Hardening
+- **Segregation of Duties (C1)**: Enforced Maker-Checker invariant in `app/services/workflow/engine.py` (`execute_step_action`). Submitter cannot approve their own invoice unless they are an admin. Action tokens (`action_token`) are strictly masked and redacted from submitters at submission and in `GET /invoices/{id}/approval-status` (`app/api/routes/approvals.py`). Only designated approvers and administrators can view action tokens.
+- **Cancelled Step Invalidation (C2)**: Enforced `request.status == "PENDING"` assertion on step execution and marked superseded steps `CANCELLED` when an invoice is resubmitted for approval, preventing stale step replay and double-approval vulnerabilities.
+- **Invoice State Machine Hardening (C3)**: Built centralized transition table and locked status checks in `app/services/state_machine.py`. Guarded `app/services/compliance/runner.py`, `app/services/matching/runner.py`, and `app/services/extraction.py` against status regressions on locked invoices (`"pending_approval"`, `"approved"`, `"posted"`, `"rejected"`).
+- **Comprehensive RBAC Matrix (C5, M11)**: Applied `require_role` across all mutating endpoints in `app/api/routes/` (`invoices.py`, `extraction.py`, `compliance.py`, `matching.py`, `approvals.py`, `erp.py`, `reconciliation.py`, `vendors.py`, `inbound_email.py`). Added `finance_lead` to `VALID_ROLES` in `app/models/user.py` and validated `approver_role` in `app/schemas/workflow.py`.
+- **Honest Integrations (C4, H1)**: Added strict live portal assertions in production environments (`settings.environment not in ("dev", "test")`), truthful `evidence` source tagging ("mock_sandbox" vs "live_gstn_portal" / "live_irp_portal"), real HTTP dispatch in Tally/SAP adapters when URLs are configured, and simulation tagging in dev/test.
+- **Automated Verification**: Authored 5 new regression tests in `tests/test_qc_hardening_v2.py`. Re-verified full test suite: **114 passed, 0 failed, 0 skipped in 44.37s** with 100% clean Ruff lint and format.
+
 ## [2026-11-05] - Automated Email Ingestion Engine & Live Portal Tab
 - **Automated Email Intake (`app/services/email_ingestion.py`)**: Built IMAP mailbox intake engine supporting polling from `invoices@company.com`, multi-part MIME parsing, attachment filtering (PDF, PNG, JPG, JSON), SHA-256 duplicate checks, automatic vendor GSTIN matching, and automatic invocation of the Indian Statutory Compliance Gate.
 - **Inbound Email API Routes (`app/api/routes/inbound_email.py`)**: Exposed `POST /inbound-email/poll-now`, `POST /inbound-email/simulate`, and `POST /inbound-email/webhook` enabling external email providers or direct simulation.

@@ -29,7 +29,13 @@ async def workflow_api_setup(test_database):
             password_hash=hash_password("ApproverPass123!"),
             role="approver",
         )
-        session.add_all([ap_user, approver_user])
+        admin_user = User(
+            tenant_id=tenant.id,
+            email="admin@workflowapi.test",
+            password_hash=hash_password("AdminPass123!"),
+            role="admin",
+        )
+        session.add_all([ap_user, approver_user, admin_user])
         await session.flush()
 
         vendor = Vendor(
@@ -53,30 +59,36 @@ async def workflow_api_setup(test_database):
         t_id = tenant.id
         ap_id = ap_user.id
         appr_id = approver_user.id
+        admin_id = admin_user.id
         inv_id = invoice.id
 
     token_ap = create_access_token(tenant_id=t_id, user_id=ap_id, role="ap_team")
     token_appr = create_access_token(tenant_id=t_id, user_id=appr_id, role="approver")
+    token_admin = create_access_token(tenant_id=t_id, user_id=admin_id, role="admin")
 
     return {
         "tenant_id": t_id,
         "ap_user_id": ap_id,
         "approver_user_id": appr_id,
+        "admin_user_id": admin_id,
         "invoice_id": inv_id,
         "token_ap": token_ap,
         "token_appr": token_appr,
+        "token_admin": token_admin,
     }
 
 
 async def test_workflow_api_end_to_end(workflow_api_setup):
     token_ap = workflow_api_setup["token_ap"]
     token_appr = workflow_api_setup["token_appr"]
+    token_admin = workflow_api_setup["token_admin"]
     inv_id = workflow_api_setup["invoice_id"]
     headers_ap = {"Authorization": f"Bearer {token_ap}"}
     headers_appr = {"Authorization": f"Bearer {token_appr}"}
+    headers_admin = {"Authorization": f"Bearer {token_admin}"}
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
-        # 1. Create Approval Policy
+        # 1. Create Approval Policy (Admin or AP Team)
         policy_payload = {
             "name": "Standard OpEx Policy",
             "min_amount": "0.00",
@@ -85,8 +97,8 @@ async def test_workflow_api_end_to_end(workflow_api_setup):
             "rules": [
                 {
                     "step_number": 1,
-                    "approver_role": "ap_team",
-                    "name": "Initial AP Check",
+                    "approver_role": "admin",
+                    "name": "Initial Admin Check",
                 },
                 {
                     "step_number": 2,
@@ -95,12 +107,12 @@ async def test_workflow_api_end_to_end(workflow_api_setup):
                 },
             ],
         }
-        r_pol = await ac.post("/approval-policies", json=policy_payload, headers=headers_ap)
+        r_pol = await ac.post("/approval-policies", json=policy_payload, headers=headers_admin)
         assert r_pol.status_code == 201, r_pol.text
         pol_data = r_pol.json()
         assert len(pol_data["rules"]) == 2
 
-        # 2. Submit invoice for approval
+        # 2. Submit invoice for approval by ap_team
         r_sub = await ac.post(f"/invoices/{inv_id}/submit-for-approval", headers=headers_ap)
         assert r_sub.status_code == 200, r_sub.text
         req_data = r_sub.json()
@@ -110,18 +122,28 @@ async def test_workflow_api_end_to_end(workflow_api_setup):
         step1 = req_data["steps"][0]
         step2 = req_data["steps"][1]
 
-        # 3. Level 1 Step Decision via Authenticated API
+        # Ensure submitter cannot see action_token of subsequent steps
+        assert step2["action_token"] is None
+
+        # 3. Level 1 Step Decision via Authenticated API (admin approved)
         r_step1 = await ac.post(
             f"/approval-steps/{step1['id']}/action",
             json={"action": "APPROVE", "decision_notes": "Matches verified"},
-            headers=headers_ap,
+            headers=headers_admin,
         )
         assert r_step1.status_code == 200, r_step1.text
         step1_res = r_step1.json()
         assert step1_res["status"] == "APPROVED"
 
-        # 4. Level 2 Step Decision via One-Click Action Token (unauthenticated email flow)
-        token_step2 = step2["action_token"]
+        # 4. Level 2 Step Decision via One-Click Action Token:
+        # Approver fetches their unmasked action_token
+        r_stat_appr = await ac.get(f"/invoices/{inv_id}/approval-status", headers=headers_appr)
+        assert r_stat_appr.status_code == 200
+        stat_appr_data = r_stat_appr.json()
+        token_step2 = stat_appr_data["steps"][1]["action_token"]
+        assert token_step2 is not None
+
+        # Execute unauthenticated email flow token
         r_token = await ac.post(
             f"/approval-tokens/{token_step2}/execute",
             json={"action": "APPROVE", "decision_notes": "Signed off via email one-click"},

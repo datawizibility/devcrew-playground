@@ -66,6 +66,8 @@ async def post_invoice_to_erp(
     config: ErpConfig | None = None
     if erp_config_id:
         config = await session.get(ErpConfig, erp_config_id)
+        if config and config.tenant_id != tenant_id:
+            raise ValueError(f"ERP configuration {erp_config_id} does not belong to tenant {tenant_id}.")
 
     if not config:
         config = (
